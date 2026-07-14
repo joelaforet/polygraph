@@ -16,7 +16,7 @@ Repository-level execution plan for building and releasing PolyGraph across mult
 
 ## Purpose And Checkbox Rules
 
-This file is the persistent handoff, ordering, and acceptance record for implementation work. Keep it executable: every completed item must point to code, verification, a smoke path, or documentation that exists in the repository.
+This file is the persistent handoff, ordering, and acceptance record for implementation work. Keep it executable: every completed implementation item must point to retained code, verification, a smoke path, or documentation in the repository; completed design decisions must point to durable roadmap evidence.
 
 - [ ] means incomplete. It may be started, blocked, or partially implemented.
 - [x] means an implementation is complete with evidence, or a stable decision is accepted and present in the Resolved Decision Log.
@@ -39,6 +39,7 @@ This file is the persistent handoff, ordering, and acceptance record for impleme
 - Release Acceptance Tests are the stable v1 release gate.
 - If duplicated text conflicts, the detailed per-stage requirement controls until the roadmap is reconciled.
 - Stable decisions are tracked through the Resolved Decision Log rather than implementation evidence IDs.
+- Generated dependency locks are tracked for reproducibility once real project infrastructure exists, reviewed as generated dependency artifacts, and excluded from human-authored LOC accounting. A generated designation never excuses review of dependency changes.
 
 ## Session Operating Procedure
 
@@ -62,43 +63,9 @@ This log is mandatory. Use sequential, never-reused IDs. Every checked implement
 | ID | Date | Roadmap item/stage | Commit/PR | Exact command(s) | Outcome/artifact |
 | --- | --- | --- | --- | --- | --- |
 | V000 | 2026-07-14 | Roadmap v1.0 document only; no feature or stage completion | `337ef12` | `git diff --cached --check -- ROADMAP.md`; `file ROADMAP.md` | Whitespace check passed; `ROADMAP.md` reported as ASCII text. |
-| V001 | 2026-07-14 | Stage 0 dependency capability matrix | `6fe04e1` | `pixi run --locked --manifest-path spikes/environment/pixi.toml python examples/smoke/stage0_dependency_capabilities.py` | PASS with seed `20260714`; required capabilities and selected optional integrations report versions/provenance, while unselected ipycytoscape is explicitly unavailable. Artifact: `spikes/dependency-capabilities.md`. |
-| V002 | 2026-07-14 | Stage 0 exact CGSmiles endpoint sites | `cfb3a61` | `pixi run --locked --manifest-path spikes/environment/pixi.toml python examples/smoke/stage0_exact_sites.py` | PASS for repeated-fragment linear, branched, and cyclic fixtures under two insertion orders and four explicit negative cases on CGSmiles 1.0.2. Artifact: `spikes/exact-site-resolution.md`. |
-| V003 | 2026-07-14 | Stage 0 native mBuild assembly routes | `2a46852`, `e6800f7` | `pixi run --locked --manifest-path spikes/environment/pixi.toml python examples/smoke/stage0_mbuild_assembly.py` | PASS for Polymer/Path linear, Port/force_overlap branched and cyclic, and K4 crosslinked assembly with three closures. Native Polymer inter-repeat bond order remains a documented `0.0` gap. Artifact: `spikes/mbuild-assembly.md`. |
-| V004 | 2026-07-14 | Stage 0 molecular metadata round trips | `b4481c7` | `pixi run --locked --manifest-path spikes/environment/pixi.toml python examples/smoke/stage0_metadata_roundtrip.py` | PASS for declared CGSmiles, mBuild, RDKit PDB/SDF, and OpenFF preservation/loss contracts with seed `20260714`. Artifact: `spikes/metadata-roundtrip.md`. |
-| V005 | 2026-07-14 | Stage 0 literal notebook editor candidate and headless checks | `14b20ba` | `pixi run --locked --manifest-path spikes/environment/pixi.toml python -m unittest spikes.widget.test_editor`; `pixi exec --spec nodejs node --test spikes/widget/test/editor.test.mjs`; `pixi run --locked --manifest-path spikes/environment/pixi.toml jupytext --paired-paths examples/smoke/stage0_drag_drop.py`; `pixi run --locked --manifest-path spikes/environment/pixi.toml jupytext --test --to py:percent -x examples/smoke/stage0_drag_drop.ipynb`; `pixi run --locked --manifest-path spikes/environment/pixi.toml jupytext --diff examples/smoke/stage0_drag_drop.py examples/smoke/stage0_drag_drop.ipynb` | PASS: 7 Python tests, 4 pure Node tests, paired path, round trip, and empty pair diff. anywidget 0.11 with bundled Cytoscape 3.34 implements native drag/drop; live JupyterLab and VS Code interaction remains unproven. Artifact: `spikes/notebook-editor.md`. |
-| V006 | 2026-07-14 | Stage 0 clean provisional dependency lock | `7ad8962` | `pixi install --locked --manifest-path spikes/environment/pixi.toml`; `pixi run --locked --manifest-path spikes/environment/pixi.toml python -m pip check` | PASS: locked linux-64 environment installed and reported `No broken requirements found.` Manifest and lock are the accepted provisional Stage 1 input; final release ranges remain open. |
-| V007 | 2026-07-14 | Stage 0 documentation dependency compatibility | `e0665a1` | `pixi run --locked --manifest-path spikes/environment/pixi.toml python -c "import myst_parser,sphinx,sphinx_rtd_theme; assert (sphinx.__version__,myst_parser.__version__,sphinx_rtd_theme.__version__)==('8.2.3','5.1.0','3.1.0')"` | PASS in the locked environment; the exact Sphinx 8.2.3, MyST 5.1, and Read the Docs theme 3.1 set is compatible and installed. |
-| V008 | 2026-07-14 | Stage 0 notebook source-root discovery regression fix | `5c4b5b2` | `pixi run --locked --manifest-path spikes/environment/pixi.toml python examples/smoke/stage0_drag_drop.py`; from `examples/smoke`: `pixi run --locked --manifest-path ../../spikes/environment/pixi.toml python stage0_drag_drop.py`; `tmp=$(mktemp -d); pixi run --locked --manifest-path spikes/environment/pixi.toml jupyter nbconvert --to notebook --execute --output-dir "$tmp" examples/smoke/stage0_drag_drop.ipynb`; `pixi run --locked --manifest-path spikes/environment/pixi.toml jupytext --paired-paths examples/smoke/stage0_drag_drop.py`; `pixi run --locked --manifest-path spikes/environment/pixi.toml jupytext --test --to py:percent -x examples/smoke/stage0_drag_drop.ipynb`; `pixi run --locked --manifest-path spikes/environment/pixi.toml jupytext --diff examples/smoke/stage0_drag_drop.py examples/smoke/stage0_drag_drop.ipynb`; `pixi run --locked --manifest-path spikes/environment/pixi.toml python -m unittest spikes.widget.test_editor`; `git diff --check` | PASS: locked execution succeeded from repository root and `examples/smoke`, temporary nbconvert execution succeeded, the pair resolved and round-tripped with an empty diff, 7 widget tests passed, and the diff check passed. The pair discovers repository root without hard-coded paths when kernel cwd is either location. |
-| V009 | 2026-07-14 | Stage 0 notebook UI owner acceptance | `14b20ba`, `5c4b5b2` | Project-owner manual smoke with the registered Phase 0 kernel and `examples/smoke/stage0_drag_drop.ipynb` | PASS for Stage 0 acceptance: the owner ran the notebook, accepted the anywidget/Cytoscape interaction direction as essentially what was envisioned, and authorized moving to Stage 1. This does not claim molecule export or the broader Stage 9 host matrix. |
+| V001 | 2026-07-14 | Phase 0 native capability characterization and design decisions | Investigation history: `6fe04e1` through `5c4b5b2`; cleanup: `a6daa44` | Historical disposable probes and owner UI review; final review uses `git diff --check` and `git diff --stat dev...HEAD` | Native boundaries, capability gaps, provisional inputs, and deferred stage ownership are recorded below. No exploratory code, scripts, locks, widgets, or supporting artifacts are merged. |
 
 ## How To Smoke-Test Current Work
-
-### Stage 0 Locked Environment (Available Now)
-
-Run these commands from the repository root against the nested disposable Phase 0 manifest:
-
-```bash
-pixi install --locked --manifest-path spikes/environment/pixi.toml
-pixi run --locked --manifest-path spikes/environment/pixi.toml python -m pip check
-pixi run --locked --manifest-path spikes/environment/pixi.toml python examples/smoke/stage0_dependency_capabilities.py
-pixi run --locked --manifest-path spikes/environment/pixi.toml python examples/smoke/stage0_exact_sites.py
-pixi run --locked --manifest-path spikes/environment/pixi.toml python examples/smoke/stage0_mbuild_assembly.py
-pixi run --locked --manifest-path spikes/environment/pixi.toml python examples/smoke/stage0_metadata_roundtrip.py
-pixi run --locked --manifest-path spikes/environment/pixi.toml python -m unittest spikes.widget.test_editor
-pixi exec --spec nodejs node --test spikes/widget/test/editor.test.mjs
-pixi run --locked --manifest-path spikes/environment/pixi.toml jupytext --paired-paths examples/smoke/stage0_drag_drop.py
-pixi run --locked --manifest-path spikes/environment/pixi.toml jupytext --test --to py:percent -x examples/smoke/stage0_drag_drop.ipynb
-pixi run --locked --manifest-path spikes/environment/pixi.toml jupytext --diff examples/smoke/stage0_drag_drop.py examples/smoke/stage0_drag_drop.ipynb
-```
-
-The live interaction smoke is manual and is not replaced by the widget, Node, or Jupytext checks:
-
-```bash
-pixi run --locked --manifest-path spikes/environment/pixi.toml jupyter lab examples/smoke/stage0_drag_drop.ipynb
-```
-
-Stage 0 owner acceptance with the registered Phase 0 kernel is recorded in V009. Expanded JupyterLab/VS Code compatibility, accessibility, and polish remain Stage 9 work.
 
 ### Stage 1 Future Command Contract
 
@@ -141,15 +108,13 @@ Automated checks are not substitutes for these visible user paths. This table is
 
 | Stage/capability | Expected command or artifact | Visible success criteria |
 | --- | --- | --- |
-| 0 dependency capabilities | `pixi run --locked --manifest-path spikes/environment/pixi.toml python examples/smoke/stage0_dependency_capabilities.py` | Prints dependency versions and pass/fail capability matrix. |
-| 0 literal drag/drop spike (manual) | `pixi run --locked --manifest-path spikes/environment/pixi.toml jupyter lab examples/smoke/stage0_drag_drop.ipynb` | The registered Phase 0 kernel renders the palette/editor and supports accepted live graph interaction; expanded host coverage is a Stage 9 gate. |
 | 1 foundation | `pixi run package-smoke && pixi run docs` | Isolated artifact install/import/resource checks pass and a warning-free local docs site is built. |
 | 2 graph JSON | `pixi run python examples/smoke/graph_json.py` | Connected graph is validated, serialized, reloaded, and reports stable IDs/sites. |
 | 3 fragment validation | `pixi run python examples/smoke/fragment_validation.py` | Valid fragment/template passes and deliberately invalid site/mapping cases show exact diagnostics. |
-| 4 resolver/plan | `pixi run python examples/smoke/assembly_plan.py` | CGSmiles round-trip resolves exact endpoint sites and prints a deterministic immutable plan. |
+| 4 resolver/plan | `pixi run python examples/smoke/assembly_plan.py` | Explicit endpoint requests compile to native CGSmiles inputs; strict output validation prints a deterministic immutable plan or an actionable failure. |
 | 5 linear build | `pixi run python examples/smoke/build_linear.py` | Native mBuild Polymer path builds expected bonds, ports, caps, and atom count. |
 | 5 branched build | `pixi run python examples/smoke/build_branched.py` | Native Port/`force_overlap` path builds all branches with expected connectivity. |
-| 5 cyclic build | `pixi run python examples/smoke/build_cyclic.py` | Spanning-tree assembly closes the cycle once without duplicate bonds. |
+| 5 cyclic build | `pixi run python examples/smoke/build_cyclic.py` | Eligible simple rings use the native cyclic path; unsupported graph cycles use validated PolyGraph planning and native placement primitives. |
 | 6 conformers | `pixi run python examples/smoke/conformer_reproducibility.py` | Same seed gives matching coordinates/diagnostics; changed seed is reported. |
 | 7 export bundle | `pixi run python examples/smoke/export_bundle.py` | PDB, SDF, and versioned JSON manifest are written and round-trip metadata checks pass. |
 | 8 glycan/GLYCAM profile | `pixi run python examples/smoke/glycam_profile.py` | Curated glycans validate typed linkages and attachment sites; GLYCAM coverage/provenance are printed when enabled. |
@@ -168,9 +133,10 @@ Automated checks are not substitutes for these visible user paths. This table is
 - [x] The canonical editable object is `networkx.Graph`.
 - [x] Supported graphs are connected simple graphs, including branches, cycles, and crosslinks. Parallel edges are deferred.
 - [x] Every edge identifies explicit endpoint attachment sites; implicit iteration-order site selection is invalid.
-- [x] Core edge chemistry is authoritative only in explicit endpoint records and bond order. JSON-compatible namespaced edge annotations may carry user labels, notes, or profile data, but descriptive annotations never silently alter topology or chemistry.
-- [x] Use the native CGSmiles reader/writer/resolver and native mBuild `Polymer`, `Path`, `Port`, and `force_overlap` APIs. Do not reimplement them.
-- [x] Fragment chemistry authority is CGSmiles topology/ports combined with validated mBuild template geometry.
+- [x] Core edge chemistry is authoritative only in explicit endpoint records and bond order. JSON-compatible namespaced edge annotations may carry user labels, notes, or profile data, but free-form descriptive annotations never alter topology or chemistry.
+- [x] Native CGSmiles `read_fragments`, writers, and `MoleculeResolver` are authoritative. PolyGraph may compile and validate around them but must not reimplement parsing, resolution, graph expansion, or chemistry.
+- [x] Native mBuild `Polymer` and `Path` are authoritative for linear polymers; `mbuild.path.cyclic` with `Polymer.build_from_path(..., bond_head_tail=True)` is authoritative for eligible simple rings; `Port`, `clone`, and `force_overlap` are placement primitives for branches and crosslinks.
+- [x] mBuild is geometry authority; native CGSmiles plus the immutable `AssemblyPlan` are chemistry/topology provenance authority; one canonical RDKit molecule plus an `AtomRecord` table is export authority.
 - [x] Canvas coordinates and layout are presentation-only and never chemistry authority.
 - [x] Core outputs are `BuildResult`, mBuild, RDKit, and a PDB + SDF + versioned JSON manifest bundle.
 - [x] OpenFF, GMSO, and HOOMD outputs are optional integrations.
@@ -233,42 +199,28 @@ Automated checks are not substitutes for these visible user paths. This table is
 
 ## Stage 0: Risk Spikes
 
-**Dependencies:** none. Spikes produce checked-in evidence and decisions, not production abstractions.
+**Dependencies:** none. Phase 0 characterized capabilities and fixed design boundaries; its disposable probes were intentionally removed rather than retained as product code.
 
-### Deliverables
+### Capability And Decision Deliverables
 
-- [x] Build a dependency capability matrix for NetworkX, CGSmiles, mBuild, RDKit, Jupytext, Sphinx, and candidate optional OpenFF/GMSO/HOOMD and widget stacks on Python 3.12. [V001, V006, V007]
-- [x] Exercise candidate version ranges in a disposable environment and record install conflicts, upstream gaps, minimum versions, and provisional pins. [V001, V006, V007]
-- [x] Select and record an accepted provisional dependency set sufficient to complete Stage 1 environments and locks; final release ranges remain subject to later compatibility evidence. [V006, V007]
-- [x] Prove deterministic CGSmiles read/write/resolution for exact site IDs at both endpoints, including repeated fragment types, branches, cycles, and invalid/missing sites. [V002, V006]
-- [x] Prove a native mBuild `Polymer` + `Path` linear assembly route with controlled orientation and endpoint ports. [V003, V006]
-- [x] Prove a native mBuild `Port` + `force_overlap` arbitrary graph route for branched, cyclic, and crosslinked examples, including explicit cycle closure. [V003, V006]
-- [x] Prove metadata transfer into RDKit `AtomPDBResidueInfo`, PDB, SDF, and optional OpenFF conversion; identify unavoidable losses and PDB limits. [V004, V006]
-- [x] Build a literal notebook drag/drop spike using real candidate widget technology, not a static mockup. [V005, V008, V009]
-- [x] Demonstrate selection, fragment drop, edge creation between exact sites, and Python-side state synchronization in the spike. [V005, V008, V009]
-- [x] Select and record the final notebook UI technology from literal spike evidence; this decision gates Stage 0 exit and Stage 9 implementation. [V005, V009]
-- [x] Record accepted/rejected approaches and upstream API references in the interim `spikes/*.md` evidence artifacts. [V001, V002, V003, V004, V005]
-- [x] Add deterministic `examples/smoke/stage0_dependency_capabilities.py` and `examples/smoke/stage0_drag_drop.ipynb`. [V001, V005, V008]
+- [x] Characterize native dependency capabilities, gaps, authority boundaries, and provisional Stage 1 inputs without retaining disposable implementation. [V001]
+- [x] Characterize CGSmiles 1.0.2 explicit-site limitations and assign deterministic exact-site compilation and validation to Stage 4. [V001]
+- [x] Characterize native mBuild linear, simple-ring, branch, crosslink, and metadata behavior and assign unsupported planning and postvalidation to Stages 4-7. [V001]
+- [x] Accept the anywidget 0.11/Cytoscape 3.34 interaction direction from owner review while deferring all widget implementation to Stage 9. [V001]
+- [x] Preserve the general core, namespaced non-authoritative edge annotations, and first-party optional glycan profile decisions. [V001]
+- [x] Exclude all exploratory scripts, locks, widgets, documentation, and spike code from the final Phase 0 tree. [V001]
 
-### Automated Tests
+### Native API Findings
 
-- [x] Add focused spike assertions for exact site resolution, mBuild topology/bond counts, metadata survival, and widget state messages. [V002, V003, V004, V005]
-- [x] Capture dependency versions and random seeds in spike output. [V001, V002, V003, V004, V005, V006]
-- [x] Ensure spike failures are explicit rather than skipped without a reason. [V001, V002, V003, V004, V005]
-
-### Documentation
-
-- [x] Document capability findings, reproducible commands, minimal code, dependency risks, and provisional decisions. [V001, V002, V003, V004, V005, V006, V007]
-- [x] Document which behavior remains native to CGSmiles and mBuild. [V002, V003, V004]
-
-### Interactive Smoke Test
-
-- [x] Run the dependency capability smoke through the exact temporary locked environment command recorded above. [V001, V006]
-- [x] Run the paired Stage 0 notebook with the registered Phase 0 kernel and accept its live interaction direction. The project owner accepted it [V005, V008, V009]; expanded JupyterLab and VS Code host compatibility is deferred to Stage 9.
+- CGSmiles 1.0.2 does not accept explicit endpoint site IDs on coarse graph edges. When compatible descriptors are ambiguous it uses first-match iteration behavior, and an unmatched coarse edge may complete without creating the requested bond. Native `read_fragments`, writers, and `MoleculeResolver` remain authoritative. Stage 4 may add only a thin adapter that maps explicit PolyGraph endpoint requests into native inputs and strictly validates native output; it must not become a competing parser, resolver, graph expander, or chemistry engine. Deterministic exact-site assembly is future Stage 4 behavior, not completed Phase 0 production behavior.
+- mBuild provides native `Polymer` plus `Path` for linear polymers and `mbuild.path.cyclic` plus `Polymer.build_from_path(..., bond_head_tail=True)` for eligible simple rings. The discarded exploratory script missed the latter capability. Native `Port`, `clone`, and `force_overlap` support branch and crosslink placement, but mBuild has no general residue-graph traversal or closure planner. Deterministic spanning-tree planning, site mapping, closure feasibility, and postvalidation belong in thin PolyGraph planning/assembly layers in Stages 4-5, not in Phase 0 or a reimplementation of mBuild.
+- mBuild commit `d251a54562ac1ba276887673ca2d3d567bd366e3` is required because release 1.3.1 lacks the needed new `Path` API. Native `Polymer` currently creates inter-repeat bond order `0.0` when order `1` is requested; Stage 5 must validate and normalize against the immutable plan without replacing native assembly.
+- mBuild-to-RDKit conversion loses coordinates, formal charge, stereo, and custom metadata. PDB is lossy; SDF preserves chemistry when explicit atom property lists are used; the JSON manifest is complete metadata authority. The canonical RDKit molecule plus `AtomRecord` table export design remains deferred to Stage 7.
+- Provisional Stage 1 inputs are Python 3.12, NetworkX 3.6.1, NumPy 2.2.6, CGSmiles 1.0.2, the exact mBuild commit above, RDKit 2026.03.3, anywidget 0.11 with Cytoscape 3.34 direction, and Sphinx 8.2.3/MyST 5.1/Read the Docs theme 3.1. Final release ranges remain open.
 
 ### Exit Gate
 
-- [x] **Stage 0 complete:** exact-site resolution, three mBuild topology classes, metadata transfer, and literal notebook interaction are proven; accepted provisional dependency and final UI technology decisions are recorded with verification evidence. [V002, V003, V004, V005, V006, V007, V008, V009]
+- [x] **Stage 0 complete at the design/risk-decision level:** native capabilities and gaps, provisional inputs, authority boundaries, UI direction, and deferred stage ownership are recorded; no exact-site assembler, arbitrary graph planner, molecule exporter, or widget implementation is claimed or retained. [V001]
 
 ## Stage 1: Foundation
 
@@ -279,7 +231,7 @@ Automated checks are not substitutes for these visible user paths. This table is
 - [ ] Create `pyproject.toml` using Hatchling and package discovery from `src/`.
 - [ ] Configure distribution metadata for `polygraph-builder`, import `polygraph`, Python `>=3.12`, and MIT licensing.
 - [ ] Establish one authoritative package version source; runtime version access uses `importlib.metadata.version("polygraph-builder")` rather than a second literal.
-- [ ] Create Pixi `dev`, `docs`, `notebook`, and `integration` environments with compatible locked dependencies.
+- [ ] Create Pixi `dev`, `docs`, `notebook`, and `integration` environments from the provisional Stage 1 inputs recorded in Stage 0, with compatible tracked locks; final release ranges remain open.
 - [ ] Define stable tasks: `format`, `lint`, `typecheck`, `test-unit`, `test-integration`, `docs`, `docs-linkcheck`, `notebook-smoke`, `package-smoke`, and `ci-parity`.
 - [ ] Create the `src/`, `tests/`, `docs/`, `examples/smoke/`, and workflow skeletons.
 - [ ] Configure Ruff as the only formatter and linter.
@@ -390,9 +342,9 @@ Automated checks are not substitutes for these visible user paths. This table is
 
 ### Deliverables
 
-- [ ] Compile each build from the current canonical graph and fragment library without mutating either.
-- [ ] Use native CGSmiles read/write/resolver APIs for topology and site resolution; do not create a competing parser/resolver.
-- [ ] Resolve both explicit edge endpoint sites exactly and reject unavailable, ambiguous, reused, or incompatible sites.
+- [ ] Compile each build from the current canonical graph and fragment library without mutating either, mapping explicit PolyGraph endpoint requests into inputs accepted by native CGSmiles.
+- [ ] Call native CGSmiles `read_fragments`, writers, and `MoleculeResolver`; do not create a competing parser, resolver, graph expansion path, or chemistry engine.
+- [ ] Strictly validate native output against every requested endpoint and bond, rejecting unavailable, ambiguous, reused, incompatible, silently unmatched, or first-match-substituted sites.
 - [ ] Validate typed profile linkage annotations against authoritative endpoint sites before planning; reject mismatches rather than changing endpoints or chemistry.
 - [ ] Define an immutable `AssemblyPlan` containing normalized nodes, bonds, site consumption, leaving/capping actions, open sites, traversal-independent IDs, and provenance.
 - [ ] Make plan ordering deterministic across NetworkX insertion orders.
@@ -402,7 +354,7 @@ Automated checks are not substitutes for these visible user paths. This table is
 
 ### Automated Tests
 
-- [ ] Test native CGSmiles round trips and exact endpoint resolution for all supported graph classes.
+- [ ] Test native CGSmiles round trips plus adapter validation of exact endpoint requests for all supported graph classes, including CGSmiles 1.0.2 first-match ambiguity and unmatched-edge behavior.
 - [ ] Test deterministic plan equality/serialization under shuffled graph and library insertion order.
 - [ ] Test site reuse, incompatible bonds, unresolved sites, repeated fragment types, and malformed resolver output.
 - [ ] Test matching and mismatched typed glycan linkage annotations, including explicit anomeric-to-anomeric endpoint pairs.
@@ -411,7 +363,7 @@ Automated checks are not substitutes for these visible user paths. This table is
 
 - [ ] Add `AssemblyPlan` reference, graph-to-CGSmiles flow, deterministic ordering rules, and resolver error how-to.
 - [ ] Document typed profile linkage-to-endpoint consistency checks and mismatch diagnostics.
-- [ ] Identify native CGSmiles APIs and the narrow PolyGraph contract around them.
+- [ ] Identify native CGSmiles APIs, the upstream explicit-endpoint capability gap, and the narrow PolyGraph compile/validation contract around them.
 
 ### Interactive Smoke Test
 
@@ -419,7 +371,7 @@ Automated checks are not substitutes for these visible user paths. This table is
 
 ### Exit Gate
 
-- [ ] **Stage 4 complete:** supported graphs compile reproducibly through native CGSmiles APIs into immutable plans, with exact sites and actionable failures.
+- [ ] **Stage 4 complete:** supported explicit endpoint requests compile reproducibly through native CGSmiles APIs into strictly validated immutable plans, with exact requested sites or actionable failures.
 
 ## Stage 5: Native mBuild Assembly
 
@@ -428,26 +380,28 @@ Automated checks are not substitutes for these visible user paths. This table is
 ### Deliverables
 
 - [ ] Route eligible linear chains through native mBuild `Polymer` and `Path` APIs.
-- [ ] Route branched, cyclic, crosslinked, or otherwise arbitrary graphs through native mBuild `Port` and `force_overlap` APIs.
-- [ ] Define route eligibility explicitly and prove both routes satisfy one topology/metadata contract.
-- [ ] Build arbitrary graphs along a deterministic spanning tree, then close non-tree cycle/crosslink edges exactly once.
+- [ ] Route eligible simple rings through native `mbuild.path.cyclic` and `Polymer.build_from_path(..., bond_head_tail=True)`.
+- [ ] Use native mBuild `Port`, `clone`, and `force_overlap` primitives for branches, crosslinks, and graph cases without a native high-level route.
+- [ ] Define route eligibility explicitly and prove all routes satisfy one topology/metadata contract.
+- [ ] In a thin PolyGraph layer, plan unsupported graph cases along a deterministic spanning tree, map sites, assess closure feasibility, and close non-tree edges exactly once; do not replace native mBuild placement or assembly.
 - [ ] Use validated template geometry and explicit ports for placement and orientation.
 - [ ] Apply leaving-group deletion at bond formation with atom mapping retained.
 - [ ] Apply requested capping after assembly and preserve uncapped sites as generic open attachment sites.
 - [ ] Preserve fragment, residue, chain, atom, node, site, and source identifiers through assembly.
 - [ ] Detect impossible geometry, consumed/missing ports, duplicate bonds, and cycle-closure failures with plan context.
+- [ ] Validate native topology against the immutable `AssemblyPlan` and normalize the known native `Polymer` inter-repeat bond-order `0.0` result to the requested order without replacing native assembly.
 - [ ] Add deterministic `build_linear.py`, `build_branched.py`, and `build_cyclic.py` under `examples/smoke/`.
 
 ### Automated Tests
 
 - [ ] Test atom/bond counts, connectivity, port consumption, leaving groups, caps, open sites, and metadata for each route.
-- [ ] Test spanning-tree independence and one-time closure for cycles and crosslinks.
+- [ ] Test native simple-ring construction, spanning-tree independence for unsupported graph cycles, and one-time crosslink closure.
 - [ ] Compare linear output contracts from the Polymer route against an equivalent arbitrary route fixture.
 - [ ] Test unsupported placement and malformed templates without silently falling back to invented assembly logic.
 
 ### Documentation
 
-- [ ] Add assembly API reference and explanation of native route selection, spanning trees, cycle closure, capping, and open sites.
+- [ ] Add assembly API reference and explanation of native linear/simple-ring route selection, unsupported graph planning, cycle/crosslink closure, bond-order normalization, capping, and open sites.
 - [ ] Add how-to guides for linear, branched, cyclic, crosslinked, capped, and open-site builds.
 
 ### Interactive Smoke Test
@@ -457,7 +411,7 @@ Automated checks are not substitutes for these visible user paths. This table is
 
 ### Exit Gate
 
-- [ ] **Stage 5 complete:** native mBuild routes construct all supported graph classes with exact connectivity, deterministic decisions, retained metadata, and no reinvented placement APIs.
+- [ ] **Stage 5 complete:** native mBuild routes and primitives construct all supported graph classes with plan-validated connectivity, deterministic thin-layer planning where mBuild has no planner, retained metadata, and no reinvented placement APIs.
 
 ## Stage 6: Conformers, Reproducibility, And Diagnostics
 
@@ -498,9 +452,10 @@ Automated checks are not substitutes for these visible user paths. This table is
 
 ### Deliverables
 
-- [ ] Define typed `BuildResult` with mBuild object, graph/plan identity, coordinates, atom mapping, open sites, diagnostics, provenance, and export methods.
-- [ ] Provide RDKit conversion with `AtomPDBResidueInfo` populated for atom name, residue name/number, chain ID, insertion/hetero metadata where applicable.
-- [ ] Provide core PDB and SDF exports plus a versioned JSON manifest that links files, hashes, units, mappings, versions, seeds, warnings, and open sites.
+- [ ] Define typed `BuildResult` with the mBuild geometry-authority object, native CGSmiles/`AssemblyPlan` chemistry and topology provenance, coordinates, atom mapping, open sites, diagnostics, and export methods.
+- [ ] Build one canonical export-authority RDKit molecule plus an `AtomRecord` table; populate `AtomPDBResidueInfo` for atom name, residue name/number, chain ID, insertion/hetero metadata where applicable.
+- [ ] Provide lossy PDB and chemistry-preserving SDF with explicit atom property lists, plus a versioned JSON manifest as complete metadata authority linking files, hashes, units, mappings, versions, seeds, warnings, and open sites.
+- [ ] Restore and validate coordinates, formal charge, stereo, and custom metadata explicitly rather than trusting lossy mBuild-to-RDKit conversion.
 - [ ] Detect PDB field, serial, residue, chain, naming, and size limits before writing; fail or warn according to a documented non-lossy policy.
 - [ ] Define round trips for graph/manifest and metadata-preserving conversions where format capabilities permit.
 - [ ] Provide optional OpenFF and GMSO conversions with capability/loss reports; keep HOOMD export optional and downstream-oriented.
@@ -509,8 +464,8 @@ Automated checks are not substitutes for these visible user paths. This table is
 
 ### Automated Tests
 
-- [ ] Test `BuildResult` invariants and stable mappings among graph, mBuild, RDKit, PDB, SDF, and manifest.
-- [ ] Test every `AtomPDBResidueInfo` field and round-trip metadata behavior.
+- [ ] Test `BuildResult` invariants, the canonical RDKit/`AtomRecord` authority, and stable mappings among graph, plan, mBuild, RDKit, PDB, SDF, and manifest.
+- [ ] Test every `AtomPDBResidueInfo` field, explicit SDF atom properties, known mBuild-to-RDKit losses, and format-specific round-trip behavior.
 - [ ] Test manifest schema/version/hash validation, bundle relocation, corruption detection, and unsupported future versions.
 - [ ] Test PDB limit boundaries and explicit loss reports for optional converters.
 
@@ -743,11 +698,11 @@ Record any newly discovered starting blocker here before changing current-stage 
 
 ### Blocks Stage 0 Exit And Stage 9 Implementation
 
-- [x] anywidget 0.11 with bundled Cytoscape 3.34 is accepted for the notebook editor after native implementation, automated evidence, import-path correction, and project-owner live acceptance [V005, V008, V009]. Expanded JupyterLab/VS Code compatibility and polish remain Stage 9 requirements, not Stage 0 blockers.
+- [x] The owner accepted the anywidget 0.11/Cytoscape 3.34 interaction direction from Phase 0 evaluation [V001]. No prototype is retained; implementation, supported-host coverage, accessibility, and polish remain Stage 9 work.
 
 ### Blocks Stage 1 Completion
 
-- [x] Accepted the provisional dependency set from the clean nested lock [V006], including the documentation compatibility adjustment [V007]. Final release ranges remain a separate release-only decision.
+- [x] Accepted the provisional Stage 1 inputs recorded under Stage 0 [V001]. Stage 1 must create real infrastructure and locks; final release ranges remain a release-only decision.
 
 ### Blocks Stage 8 Exit And Release
 
@@ -773,11 +728,12 @@ Record any newly discovered starting blocker here before changing current-stage 
 - [x] `2026-07-14`: Adopted product, naming, graph, chemistry authority, output, GLYCAM, editor, documentation, and packaging decisions recorded in Stable Decisions.
 - [x] `2026-07-14`: Defined the editor as an optional installation extra and required stable v1 feature; source/alpha core previews may precede Stage 9.
 - [x] `2026-07-14`: Adopted the branch workflow: `dev` is cut from `main`; phase branches are cut from `dev`; agents commit atomic work to the active phase branch; merges to `dev`/`main` and release tags require the project owner's explicit decision.
-- [x] `2026-07-14`: Accepted the provisional Stage 1 dependency input [V006, V007]: released CGSmiles 1.0.2, released GMSO 0.16.2, mBuild commit `d251a54562ac1ba276887673ca2d3d567bd366e3`, anywidget 0.11 candidate, and Sphinx 8.2.3/MyST 5.1/Read the Docs theme 3.1. Final release ranges remain unresolved.
-- [x] `2026-07-14`: Accepted anywidget 0.11 with bundled Cytoscape 3.34 as the notebook UI technology after owner live smoke [V005, V008, V009]; expanded JupyterLab/VS Code host coverage and polish are Stage 9 work.
-- [x] `2026-07-14`: Closed Stage 0 and authorized Stage 1 foundation work after the project owner accepted the notebook interaction direction [V009]. No molecule export capability was claimed by the spike.
+- [x] `2026-07-14`: Accepted provisional Stage 1 inputs [V001]: Python 3.12, NetworkX 3.6.1, NumPy 2.2.6, CGSmiles 1.0.2, mBuild commit `d251a54562ac1ba276887673ca2d3d567bd366e3`, RDKit 2026.03.3, anywidget 0.11/Cytoscape 3.34 direction, and Sphinx 8.2.3/MyST 5.1/Read the Docs theme 3.1. Final release ranges remain unresolved.
+- [x] `2026-07-14`: Accepted the anywidget 0.11/Cytoscape 3.34 interaction direction [V001]; no prototype is retained and all implementation remains Stage 9 work.
+- [x] `2026-07-14`: Closed Stage 0 at the capability-characterization and risk-decision level [V001]. Exact-site assembly, arbitrary graph planning, molecule export, and the notebook editor remain future production work.
 - [x] `2026-07-14`: Kept PolyGraph general-purpose: exact edge endpoints and bond order are chemistry authority; JSON-compatible namespaced labels, notes, and profile annotations are non-authoritative unless validated typed fields explicitly agree with the core contract.
 - [x] `2026-07-14`: Defined glycan convenience as a first-party optional PolyGraph profile/module/resource pack initially, with SNFG and typed linkage behavior layered on the generic profile extension boundary; future external packs may use the same boundary.
+- [x] `2026-07-14`: Intentionally excluded all exploratory Phase 0 artifacts. Stage 1 begins from native CGSmiles and mBuild API boundaries plus the durable design findings in this roadmap.
 
 ## Definition Of Done
 
@@ -802,9 +758,9 @@ Apply this reusable criteria template to each feature or stage. Do not check the
 - [ ] Linear, branched, cyclic, and crosslinked simple graphs validate and build with exact endpoint sites; disconnected/multiedge/invalid graphs fail clearly.
 - [ ] JSON-compatible namespaced edge annotations round-trip deterministically, and changing free-form labels/notes cannot alter authoritative endpoints, bond order, topology, assembly, or exported chemistry.
 - [ ] CGSmiles compilation and immutable assembly planning are deterministic across insertion order.
-- [ ] Native mBuild Polymer/Path and Port/`force_overlap` paths produce validated topology, geometry, caps, and open sites.
+- [ ] Native mBuild linear and cyclic paths plus `Port`/`clone`/`force_overlap` primitives produce plan-validated topology, geometry, bond orders, caps, and open sites.
 - [ ] Same-seed conformer builds meet documented reproducibility bounds and diagnostic failures are actionable.
-- [ ] `BuildResult`, mBuild, RDKit `AtomPDBResidueInfo`, PDB, SDF, and versioned manifest preserve required mappings and metadata.
+- [ ] `BuildResult` preserves authority boundaries and required mappings across mBuild geometry, CGSmiles/plan provenance, canonical RDKit/`AtomRecord` export state, PDB, SDF, and the complete JSON manifest.
 - [ ] PDB limits and optional OpenFF/GMSO/HOOMD conversion losses are detected and reported.
 - [ ] GLYCAM representative builds pass coverage, naming, provenance, checksum, citation, and independent downstream validation.
 - [ ] Glycan typed linkage fields agree with authoritative donor C1/C2 and acceptor oxygen sites, automatic labels are deterministic, mismatches fail, and special anomeric-to-anomeric linkages retain both explicit endpoints.
