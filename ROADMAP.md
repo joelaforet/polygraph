@@ -6,13 +6,13 @@ Repository-level execution plan for building and releasing PolyGraph across mult
 
 | Field | Value |
 | --- | --- |
-| Roadmap schema/version | `1.2` |
+| Roadmap schema/version | `1.3` |
 | Last updated | `2026-07-14` |
-| Current stage | `Stage 0: risk spikes` |
-| Last completed stage | `None` |
-| Next recommended item | `Run the live Stage 0 notebook interaction smoke in JupyterLab and VS Code` |
+| Current stage | `Stage 1: foundation` |
+| Last completed stage | `Stage 0: risk spikes` |
+| Next recommended item | `Stage 1 package and Pixi bootstrap` |
 | Integration branch | `dev` |
-| Active phase branch | `phase/0-risk-spikes` |
+| Active phase branch | `phase/0-risk-spikes` (closing; PR pending) |
 
 ## Purpose And Checkbox Rules
 
@@ -69,6 +69,8 @@ This log is mandatory. Use sequential, never-reused IDs. Every checked implement
 | V005 | 2026-07-14 | Stage 0 literal notebook editor candidate and headless checks | `14b20ba` | `pixi run --locked --manifest-path spikes/environment/pixi.toml python -m unittest spikes.widget.test_editor`; `pixi exec --spec nodejs node --test spikes/widget/test/editor.test.mjs`; `pixi run --locked --manifest-path spikes/environment/pixi.toml jupytext --paired-paths examples/smoke/stage0_drag_drop.py`; `pixi run --locked --manifest-path spikes/environment/pixi.toml jupytext --test --to py:percent -x examples/smoke/stage0_drag_drop.ipynb`; `pixi run --locked --manifest-path spikes/environment/pixi.toml jupytext --diff examples/smoke/stage0_drag_drop.py examples/smoke/stage0_drag_drop.ipynb` | PASS: 7 Python tests, 4 pure Node tests, paired path, round trip, and empty pair diff. anywidget 0.11 with bundled Cytoscape 3.34 implements native drag/drop; live JupyterLab and VS Code interaction remains unproven. Artifact: `spikes/notebook-editor.md`. |
 | V006 | 2026-07-14 | Stage 0 clean provisional dependency lock | `7ad8962` | `pixi install --locked --manifest-path spikes/environment/pixi.toml`; `pixi run --locked --manifest-path spikes/environment/pixi.toml python -m pip check` | PASS: locked linux-64 environment installed and reported `No broken requirements found.` Manifest and lock are the accepted provisional Stage 1 input; final release ranges remain open. |
 | V007 | 2026-07-14 | Stage 0 documentation dependency compatibility | `e0665a1` | `pixi run --locked --manifest-path spikes/environment/pixi.toml python -c "import myst_parser,sphinx,sphinx_rtd_theme; assert (sphinx.__version__,myst_parser.__version__,sphinx_rtd_theme.__version__)==('8.2.3','5.1.0','3.1.0')"` | PASS in the locked environment; the exact Sphinx 8.2.3, MyST 5.1, and Read the Docs theme 3.1 set is compatible and installed. |
+| V008 | 2026-07-14 | Stage 0 notebook source-root discovery regression fix | `5c4b5b2` | `pixi run --locked --manifest-path spikes/environment/pixi.toml python examples/smoke/stage0_drag_drop.py`; from `examples/smoke`: `pixi run --locked --manifest-path ../../spikes/environment/pixi.toml python stage0_drag_drop.py`; `tmp=$(mktemp -d); pixi run --locked --manifest-path spikes/environment/pixi.toml jupyter nbconvert --to notebook --execute --output-dir "$tmp" examples/smoke/stage0_drag_drop.ipynb`; `pixi run --locked --manifest-path spikes/environment/pixi.toml jupytext --paired-paths examples/smoke/stage0_drag_drop.py`; `pixi run --locked --manifest-path spikes/environment/pixi.toml jupytext --test --to py:percent -x examples/smoke/stage0_drag_drop.ipynb`; `pixi run --locked --manifest-path spikes/environment/pixi.toml jupytext --diff examples/smoke/stage0_drag_drop.py examples/smoke/stage0_drag_drop.ipynb`; `pixi run --locked --manifest-path spikes/environment/pixi.toml python -m unittest spikes.widget.test_editor`; `git diff --check` | PASS: locked execution succeeded from repository root and `examples/smoke`, temporary nbconvert execution succeeded, the pair resolved and round-tripped with an empty diff, 7 widget tests passed, and the diff check passed. The pair discovers repository root without hard-coded paths when kernel cwd is either location. |
+| V009 | 2026-07-14 | Stage 0 notebook UI owner acceptance | `14b20ba`, `5c4b5b2` | Project-owner manual smoke with the registered Phase 0 kernel and `examples/smoke/stage0_drag_drop.ipynb` | PASS for Stage 0 acceptance: the owner ran the notebook, accepted the anywidget/Cytoscape interaction direction as essentially what was envisioned, and authorized moving to Stage 1. This does not claim molecule export or the broader Stage 9 host matrix. |
 
 ## How To Smoke-Test Current Work
 
@@ -96,7 +98,7 @@ The live interaction smoke is manual and is not replaced by the widget, Node, or
 pixi run --locked --manifest-path spikes/environment/pixi.toml jupyter lab examples/smoke/stage0_drag_drop.ipynb
 ```
 
-Complete the acceptance steps in `spikes/notebook-editor.md` in both JupyterLab and VS Code. For VS Code, open the same notebook with the nested locked environment selected as its kernel.
+Stage 0 owner acceptance with the registered Phase 0 kernel is recorded in V009. Expanded JupyterLab/VS Code compatibility, accessibility, and polish remain Stage 9 work.
 
 ### Stage 1 Future Command Contract
 
@@ -140,7 +142,7 @@ Automated checks are not substitutes for these visible user paths. This table is
 | Stage/capability | Expected command or artifact | Visible success criteria |
 | --- | --- | --- |
 | 0 dependency capabilities | `pixi run --locked --manifest-path spikes/environment/pixi.toml python examples/smoke/stage0_dependency_capabilities.py` | Prints dependency versions and pass/fail capability matrix. |
-| 0 literal drag/drop spike (manual) | `pixi run --locked --manifest-path spikes/environment/pixi.toml jupyter lab examples/smoke/stage0_drag_drop.ipynb`, then repeat in VS Code | A fragment can be dragged, dropped, selected, and connected at exact sites in both live notebook hosts. |
+| 0 literal drag/drop spike (manual) | `pixi run --locked --manifest-path spikes/environment/pixi.toml jupyter lab examples/smoke/stage0_drag_drop.ipynb` | The registered Phase 0 kernel renders the palette/editor and supports accepted live graph interaction; expanded host coverage is a Stage 9 gate. |
 | 1 foundation | `pixi run package-smoke && pixi run docs` | Isolated artifact install/import/resource checks pass and a warning-free local docs site is built. |
 | 2 graph JSON | `pixi run python examples/smoke/graph_json.py` | Connected graph is validated, serialized, reloaded, and reports stable IDs/sites. |
 | 3 fragment validation | `pixi run python examples/smoke/fragment_validation.py` | Valid fragment/template passes and deliberately invalid site/mapping cases show exact diagnostics. |
@@ -150,7 +152,7 @@ Automated checks are not substitutes for these visible user paths. This table is
 | 5 cyclic build | `pixi run python examples/smoke/build_cyclic.py` | Spanning-tree assembly closes the cycle once without duplicate bonds. |
 | 6 conformers | `pixi run python examples/smoke/conformer_reproducibility.py` | Same seed gives matching coordinates/diagnostics; changed seed is reported. |
 | 7 export bundle | `pixi run python examples/smoke/export_bundle.py` | PDB, SDF, and versioned JSON manifest are written and round-trip metadata checks pass. |
-| 8 GLYCAM | `pixi run python examples/smoke/glycam_profile.py` | Curated glycan builds, contextual names validate, and coverage/provenance are printed. |
+| 8 glycan/GLYCAM profile | `pixi run python examples/smoke/glycam_profile.py` | Curated glycans validate typed linkages and attachment sites; GLYCAM coverage/provenance are printed when enabled. |
 | 9 notebook UI | `pixi run jupyter lab examples/smoke/polygraph_editor.ipynb` | Palette drag/drop, exact-site edge editing, undo/redo, validation, build, save/load, and export work visibly. |
 | 10 paired notebooks | `pixi run notebook-smoke && pixi run jupyter lab examples/smoke/graph_to_export.ipynb` | The named deterministic notebook and all documented pairs synchronize and execute successfully. |
 | 11 CI parity | `pixi run ci-parity` | Every required local CI-equivalent check passes and the task exits zero. |
@@ -166,6 +168,7 @@ Automated checks are not substitutes for these visible user paths. This table is
 - [x] The canonical editable object is `networkx.Graph`.
 - [x] Supported graphs are connected simple graphs, including branches, cycles, and crosslinks. Parallel edges are deferred.
 - [x] Every edge identifies explicit endpoint attachment sites; implicit iteration-order site selection is invalid.
+- [x] Core edge chemistry is authoritative only in explicit endpoint records and bond order. JSON-compatible namespaced edge annotations may carry user labels, notes, or profile data, but descriptive annotations never silently alter topology or chemistry.
 - [x] Use the native CGSmiles reader/writer/resolver and native mBuild `Polymer`, `Path`, `Port`, and `force_overlap` APIs. Do not reimplement them.
 - [x] Fragment chemistry authority is CGSmiles topology/ports combined with validated mBuild template geometry.
 - [x] Canvas coordinates and layout are presentation-only and never chemistry authority.
@@ -178,11 +181,13 @@ Automated checks are not substitutes for these visible user paths. This table is
 - [x] Documentation mirrors PolyzyMD's visual style while strictly separating Diataxis tutorials, how-to guides, reference, and explanation, plus a contributor guide.
 - [x] Documentation uses Sphinx, the Read the Docs theme, and MyST.
 - [x] Executable examples use paired Jupytext `.py` and `.ipynb` notebooks.
+- [x] Glycan convenience is a first-party optional PolyGraph profile/module/resource pack, not a separate distribution initially. It uses the same profile extension boundary that may support external packs later.
 
 ## Public API Principles
 
 - [ ] Keep the public surface small, typed, documented, and importable from intentional `polygraph` namespaces.
 - [ ] Treat graph IDs, endpoint site IDs, fragment IDs, schema versions, seeds, and export metadata as explicit data.
+- [ ] Keep generic authoritative edge fields separate from JSON-compatible namespaced annotations; validate annotation shape and never infer endpoint sites, bond order, or topology from free-form labels or notes.
 - [ ] Validate at boundaries and return actionable diagnostics containing graph, node, edge, fragment, and site identifiers.
 - [ ] Separate editable graph state, immutable assembly planning, generated coordinates, and presentation state.
 - [ ] Make deterministic behavior the default where dependencies permit it; record seed, versions, and nondeterministic operations in `BuildResult` and manifests.
@@ -190,6 +195,7 @@ Automated checks are not substitutes for these visible user paths. This table is
 - [ ] Version serialized formats independently of the package version and provide explicit migration or rejection behavior.
 - [ ] Keep optional dependencies behind extras/environments and fail with installation guidance, not import-time crashes.
 - [ ] Avoid silent chemistry repair, inferred site substitution, lossy metadata conversion, or hidden network access.
+- [ ] Treat profile-owned typed fields as validated views over core contracts: glycan linkage fields must agree with exact endpoint sites or fail explicitly.
 
 ## Target Repository Tree
 
@@ -238,11 +244,11 @@ Automated checks are not substitutes for these visible user paths. This table is
 - [x] Prove a native mBuild `Polymer` + `Path` linear assembly route with controlled orientation and endpoint ports. [V003, V006]
 - [x] Prove a native mBuild `Port` + `force_overlap` arbitrary graph route for branched, cyclic, and crosslinked examples, including explicit cycle closure. [V003, V006]
 - [x] Prove metadata transfer into RDKit `AtomPDBResidueInfo`, PDB, SDF, and optional OpenFF conversion; identify unavoidable losses and PDB limits. [V004, V006]
-- [ ] Build a literal notebook drag/drop spike using real candidate widget technology, not a static mockup. [PARTIAL: V005 proves real native drag/drop implementation and headless behavior, but strict completion requires live JupyterLab and VS Code smoke evidence.]
-- [ ] Demonstrate selection, fragment drop, edge creation between exact sites, and Python-side state synchronization in the spike. [PARTIAL: V005 proves the state model and browser helpers independently, not live host interaction.]
-- [ ] Select and record the final notebook UI technology from literal spike evidence; this decision gates Stage 0 exit and Stage 9 implementation. [BLOCKED: V005 provisionally selects anywidget 0.11 with bundled Cytoscape 3.34; final acceptance requires live JupyterLab and VS Code evidence.]
+- [x] Build a literal notebook drag/drop spike using real candidate widget technology, not a static mockup. [V005, V008, V009]
+- [x] Demonstrate selection, fragment drop, edge creation between exact sites, and Python-side state synchronization in the spike. [V005, V008, V009]
+- [x] Select and record the final notebook UI technology from literal spike evidence; this decision gates Stage 0 exit and Stage 9 implementation. [V005, V009]
 - [x] Record accepted/rejected approaches and upstream API references in the interim `spikes/*.md` evidence artifacts. [V001, V002, V003, V004, V005]
-- [x] Add deterministic `examples/smoke/stage0_dependency_capabilities.py` and `examples/smoke/stage0_drag_drop.ipynb`. [V001, V005]
+- [x] Add deterministic `examples/smoke/stage0_dependency_capabilities.py` and `examples/smoke/stage0_drag_drop.ipynb`. [V001, V005, V008]
 
 ### Automated Tests
 
@@ -258,11 +264,11 @@ Automated checks are not substitutes for these visible user paths. This table is
 ### Interactive Smoke Test
 
 - [x] Run the dependency capability smoke through the exact temporary locked environment command recorded above. [V001, V006]
-- [ ] Run `pixi run --locked --manifest-path spikes/environment/pixi.toml jupyter lab examples/smoke/stage0_drag_drop.ipynb`; visibly drag, drop, select, and connect two fragments at chosen sites, then repeat the documented smoke in VS Code. [PARTIAL: automated and headless checks pass in V005; no live interaction evidence is recorded.]
+- [x] Run the paired Stage 0 notebook with the registered Phase 0 kernel and accept its live interaction direction. The project owner accepted it [V005, V008, V009]; expanded JupyterLab and VS Code host compatibility is deferred to Stage 9.
 
 ### Exit Gate
 
-- [ ] **Stage 0 complete:** exact-site resolution, three mBuild topology classes, metadata transfer, and literal notebook interaction are proven; accepted provisional dependency and final UI technology decisions are recorded with verification evidence. [BLOCKED: V005 lacks live JupyterLab and VS Code interaction evidence and final UI acceptance.]
+- [x] **Stage 0 complete:** exact-site resolution, three mBuild topology classes, metadata transfer, and literal notebook interaction are proven; accepted provisional dependency and final UI technology decisions are recorded with verification evidence. [V002, V003, V004, V005, V006, V007, V008, V009]
 
 ## Stage 1: Foundation
 
@@ -311,23 +317,25 @@ Automated checks are not substitutes for these visible user paths. This table is
 ### Deliverables
 
 - [ ] Define the canonical `networkx.Graph` schema for graph, node, and edge attributes.
-- [ ] Require stable node IDs, fragment references, and explicit source/target endpoint site IDs on every edge.
+- [ ] Require stable node IDs, fragment references, explicit source/target endpoint site IDs, and bond order on every edge; these fields are chemistry authority.
+- [ ] Define JSON-compatible namespaced edge annotations for descriptive user labels/notes and typed profile data without allowing annotations to override core endpoints, bond order, or topology.
 - [ ] Validate connected, nonempty simple graphs; reject disconnected graphs, self-loops unless explicitly supported later, parallel edges, missing sites, and malformed attributes.
 - [ ] Represent canvas positions/styles separately as presentation data that cannot affect chemistry or assembly.
 - [ ] Define a versioned JSON schema with deterministic ordering and canonical encoding rules.
 - [ ] Implement typed load/dump APIs, schema version rejection, and migration hooks without silently accepting unknown versions.
-- [ ] Preserve graph IDs and endpoint semantics across NetworkX/JSON round trips.
+- [ ] Preserve graph IDs, endpoint semantics, bond order, and namespaced annotations across NetworkX/JSON round trips.
 - [ ] Add `examples/smoke/graph_json.py` with linear, branched, and cyclic fixtures.
 
 ### Automated Tests
 
 - [ ] Test valid linear, branched, cyclic, and crosslinked simple graphs.
 - [ ] Test disconnected, multiedge, malformed endpoint, unsupported schema, and presentation/chemistry separation failures.
+- [ ] Test annotation namespace/JSON-shape validation, deterministic annotation round trips, and proof that changing or removing descriptive labels/notes cannot change chemistry or topology.
 - [ ] Property-test deterministic round trips and independence from node/edge insertion order.
 
 ### Documentation
 
-- [ ] Add graph contract reference, JSON schema reference, validation diagnostics, and migration/versioning explanation.
+- [ ] Add graph contract reference, JSON schema reference, annotation namespace/non-authority rules, validation diagnostics, and migration/versioning explanation.
 - [ ] Add a how-to for creating, validating, saving, and loading a graph.
 
 ### Interactive Smoke Test
@@ -336,7 +344,7 @@ Automated checks are not substitutes for these visible user paths. This table is
 
 ### Exit Gate
 
-- [ ] **Stage 2 complete:** all supported graph classes round-trip deterministically; invalid contracts fail actionably; presentation state cannot alter chemistry.
+- [ ] **Stage 2 complete:** all supported graph classes and namespaced annotations round-trip deterministically; invalid contracts fail actionably; presentation and descriptive annotations cannot alter chemistry.
 
 ## Stage 3: Fragment And Site Model
 
@@ -346,6 +354,7 @@ Automated checks are not substitutes for these visible user paths. This table is
 
 - [ ] Define typed `FragmentLibrary`, `SiteSpec`, `FragmentSpec`, `DisplaySpec`, and `TemplateSource` public models.
 - [ ] Model generic open attachment sites, leaving groups, capping options, bond metadata, and display/SNFG data explicitly.
+- [ ] Define a profile extension boundary for packaged, programmatic, and future external palette/display/site metadata while keeping generic fragment chemistry independent of any profile.
 - [ ] Store CGSmiles topology/ports as chemistry authority and validated mBuild template coordinates as geometry authority.
 - [ ] Support packaged, user-provided, and programmatic template sources with provenance and checksums.
 - [ ] Validate unique stable atom/site identifiers, site atom references, port definitions, template topology, element/bond consistency, and coordinates.
@@ -359,10 +368,12 @@ Automated checks are not substitutes for these visible user paths. This table is
 - [ ] Test all model constructors, serialization, immutable/public boundaries, and invalid field combinations.
 - [ ] Randomize input atom/collection order and prove mapping/validation results are unchanged.
 - [ ] Test mismatched topology, duplicate sites, bad leaving groups, missing ports, and geometry source provenance.
+- [ ] Test profile metadata namespacing, profile-independent generic fragments, and rejection of profile site metadata that references unknown authoritative sites.
 
 ### Documentation
 
 - [ ] Add complete model/API reference and fragment authoring how-to.
+- [ ] Document the profile extension boundary, namespacing, provenance, and separation between profile display/site metadata and generic chemistry authority.
 - [ ] Explain topology versus geometry authority, open sites, and why iteration-order mapping is forbidden.
 
 ### Interactive Smoke Test
@@ -382,6 +393,7 @@ Automated checks are not substitutes for these visible user paths. This table is
 - [ ] Compile each build from the current canonical graph and fragment library without mutating either.
 - [ ] Use native CGSmiles read/write/resolver APIs for topology and site resolution; do not create a competing parser/resolver.
 - [ ] Resolve both explicit edge endpoint sites exactly and reject unavailable, ambiguous, reused, or incompatible sites.
+- [ ] Validate typed profile linkage annotations against authoritative endpoint sites before planning; reject mismatches rather than changing endpoints or chemistry.
 - [ ] Define an immutable `AssemblyPlan` containing normalized nodes, bonds, site consumption, leaving/capping actions, open sites, traversal-independent IDs, and provenance.
 - [ ] Make plan ordering deterministic across NetworkX insertion orders.
 - [ ] Keep build-specific resolved state out of reusable `FragmentSpec` instances.
@@ -393,10 +405,12 @@ Automated checks are not substitutes for these visible user paths. This table is
 - [ ] Test native CGSmiles round trips and exact endpoint resolution for all supported graph classes.
 - [ ] Test deterministic plan equality/serialization under shuffled graph and library insertion order.
 - [ ] Test site reuse, incompatible bonds, unresolved sites, repeated fragment types, and malformed resolver output.
+- [ ] Test matching and mismatched typed glycan linkage annotations, including explicit anomeric-to-anomeric endpoint pairs.
 
 ### Documentation
 
 - [ ] Add `AssemblyPlan` reference, graph-to-CGSmiles flow, deterministic ordering rules, and resolver error how-to.
+- [ ] Document typed profile linkage-to-endpoint consistency checks and mismatch diagnostics.
 - [ ] Identify native CGSmiles APIs and the narrow PolyGraph contract around them.
 
 ### Interactive Smoke Test
@@ -514,42 +528,51 @@ Automated checks are not substitutes for these visible user paths. This table is
 
 - [ ] **Stage 7 complete:** core outputs preserve the declared contract, bundles self-describe and validate, PDB limits are detected, and optional conversions report losses.
 
-## Stage 8: GLYCAM Profile
+## Stage 8: First-Party Glycan And GLYCAM Profile
 
 **Dependencies:** Stages 3, 5, and 7. Redistribution/license confirmation blocks distributable vendoring, the Stage 8 exit gate, and release, but does not block local parser/template investigation.
 
 ### Deliverables
 
+- [ ] Implement glycan convenience as a first-party optional PolyGraph profile/module/resource pack, not a separate distribution, behind the Stage 3 profile extension boundary.
+- [ ] Provide an SNFG residue palette, familiar residue names, valid attachment positions, typed glycan linkage annotations, and deterministic automatic labels such as `beta(1->4)`.
+- [ ] Model production glycan donor endpoints as anomeric C1 for aldoses or C2 where chemically appropriate for ketoses, with acceptor oxygen sites; do not promote the Stage 0 palette's anomeric O1 wording to chemistry authority.
+- [ ] Represent special anomeric-to-anomeric linkages with both authoritative endpoints explicit rather than inferring either endpoint from a display label.
+- [ ] Require typed linkage donor/acceptor positions and anomeric configuration to agree with authoritative exact endpoint sites; reject mismatches without silently rewriting chemistry.
+- [ ] Keep the profile boundary usable by future external annotation/profile packs without making those packs part of the initial distribution contract.
 - [ ] Confirm redistribution/license terms before committing distributable GLYCAM_06j-1 XML to package resources.
 - [ ] Bundle the approved GLYCAM_06j-1 XML with source URL, upstream version/date, checksum, license/provenance note, and required citation.
 - [ ] Implement a focused parser for required atom types, residues/templates, bonds, charges, and contextual naming data.
 - [ ] Reject unsupported/ambiguous records explicitly and preserve source locations in diagnostics.
 - [ ] Implement contextual residue/atom naming required for GLYCAM/PDB/downstream use without mutating chemical identity.
+- [ ] Map validated glycan residue/linkage fields to GLYCAM names and templates while preserving the generic authoritative edge contract.
 - [ ] Curate and validate a base template set against CGSmiles topology/ports and mBuild geometry.
 - [ ] Generate a machine-readable and human-readable coverage report for supported residues/linkages and known gaps.
 - [ ] Validate exported names, charges, topology, and atom types with at least one independent downstream tool/workflow.
 - [ ] Keep the profile broad but capability-driven; unsupported GLYCAM entries remain reported rather than guessed.
-- [ ] Add `examples/smoke/glycam_profile.py` with representative linear, branched, and cyclic/edge-case glycans where chemically applicable.
+- [ ] Add `examples/smoke/glycam_profile.py` with representative linear, branched, and cyclic/edge-case glycans where chemically applicable, including conditional GLYCAM evidence.
 
 ### Automated Tests
 
 - [ ] Test XML checksum/provenance, parser fixtures, contextual naming, charges, template validation, and coverage generation.
 - [ ] Test representative supported residues/linkages and explicit unsupported cases.
+- [ ] Test aldose C1 and applicable ketose C2 donors, acceptor oxygen positions, automatic linkage labels, linkage/site mismatches, and explicit anomeric-to-anomeric cases.
 - [ ] Run marked downstream validation against selected GLYCAM-aware or force-field tooling.
 - [ ] Test wheel installation and resource access for the XML, templates, provenance, and citation.
 
 ### Documentation
 
 - [ ] Add profile scope, provenance, checksum, citation, coverage report, naming rules, parser limitations, and update procedure.
+- [ ] Explain generic versus profile authority, typed glycan linkage validation, donor C1/C2 and acceptor oxygen semantics, automatic labels, explicit special linkages, and the spike-only status of anomeric O1 wording.
 - [ ] Add how-to guides for GLYCAM builds and downstream validation.
 
 ### Interactive Smoke Test
 
-- [ ] Run `pixi run python examples/smoke/glycam_profile.py`; inspect coverage/provenance and view/export a representative glycan.
+- [ ] Run `pixi run python examples/smoke/glycam_profile.py`; inspect linkage/site validation and GLYCAM coverage/provenance, then view/export a representative glycan.
 
 ### Exit Gate
 
-- [ ] **Stage 8 complete:** legal redistribution is confirmed, resources are traceable, supported GLYCAM chemistry validates end-to-end, and all gaps are explicit.
+- [ ] **Stage 8 complete:** the first-party glycan profile validates typed linkage/site semantics end-to-end, legal redistribution is confirmed, GLYCAM resources are traceable, and all gaps are explicit.
 
 ## Stage 9: Notebook Editor (Optional Install, Required For v1)
 
@@ -558,31 +581,36 @@ Automated checks are not substitutes for these visible user paths. This table is
 ### Deliverables
 
 - [ ] Implement the selected notebook widget/editor as an optional installation extra and required stable v1 feature, with a typed Python state boundary.
-- [ ] Provide a fragment palette with search/filtering and broad GLYCAM profile coverage.
+- [ ] Provide generic and first-party glycan fragment palettes with search/filtering, SNFG display, familiar residue names, valid attachment positions, and broad supported profile coverage.
 - [ ] Support literal drag/drop to a canvas and deterministic graph node creation.
 - [ ] Apply SNFG styling from `DisplaySpec` while keeping canvas layout presentation-only.
 - [ ] Provide an exact-site edge editor showing available/consumed endpoint sites and compatibility errors.
+- [ ] Display automatic typed glycan linkage labels such as `beta(1->4)` from validated linkage fields and exact endpoints, never by parsing free-form labels.
+- [ ] Allow editing JSON-compatible namespaced user labels/notes and profile annotations while visually separating them from authoritative endpoint and bond-order controls.
 - [ ] Support node/edge selection, delete, move, reconnect, and keyboard-accessible alternatives.
 - [ ] Implement undo/redo for graph and presentation edits without rolling back external build artifacts incorrectly.
 - [ ] Surface graph, fragment, resolver, assembly, and conformer validation diagnostics in context.
 - [ ] Provide build, inspect, and export actions using the same public Python APIs as non-UI workflows.
 - [ ] Support save/load through the Stage 2 versioned JSON format.
+- [ ] Complete supported JupyterLab and VS Code host compatibility, lifecycle, sizing, focus, and interaction polish; Stage 0 direction acceptance is not the full host matrix.
 - [ ] Add `examples/smoke/polygraph_editor.ipynb` and its paired Jupytext `.py` file.
 
 ### Automated Tests
 
 - [ ] Test Python widget state, serialization, command history, exact-site edge actions, and build/export dispatch.
 - [ ] Add frontend/widget tests for drag/drop messages, palette, SNFG rendering, undo/redo, diagnostics, and accessibility controls.
+- [ ] Test automatic linkage labels, user annotation editing/round trips, annotation non-authority, and linkage/site mismatch diagnostics in the UI.
 - [ ] Execute the paired notebook in `notebook-smoke` without requiring manual clicks.
 
 ### Documentation
 
 - [ ] Add a notebook editor tutorial, UI how-to/reference, accessibility notes, state model explanation, and troubleshooting.
+- [ ] Document authoritative edge controls versus descriptive annotation editing, profile-provided palette behavior, and supported JupyterLab/VS Code hosts.
 - [ ] Clearly label the editor installation extra as optional, state that the feature is required for stable v1, and show equivalent Python API operations.
 
 ### Interactive Smoke Test
 
-- [ ] Run `pixi run jupyter lab examples/smoke/polygraph_editor.ipynb` and complete palette drag/drop, exact-site branch/cycle editing, undo/redo, validation, build, save/load, and export.
+- [ ] Run `pixi run jupyter lab examples/smoke/polygraph_editor.ipynb` and the documented VS Code smoke; complete palette drag/drop, exact-site branch/cycle editing, annotation editing, undo/redo, validation, build, save/load, and export.
 
 ### Exit Gate
 
@@ -600,6 +628,8 @@ Automated checks are not substitutes for these visible user paths. This table is
 - [ ] Complete installation, quickstart, graph-to-export tutorial, GLYCAM tutorial, and editor tutorial with optional-extra installation instructions.
 - [ ] Generate or maintain API/schema reference without mixing tutorial prose into reference pages.
 - [ ] Document architecture, native dependency boundaries, deterministic planning, metadata, security/provenance, and limitations.
+- [ ] Document authoritative generic edge fields versus namespaced non-authoritative annotations, annotation round trips, profile extension boundaries, and validation rules.
+- [ ] Document the first-party optional glycan profile, SNFG/familiar naming, donor C1/C2 and acceptor oxygen semantics, typed/automatic linkage labels, explicit special linkages, and GLYCAM mappings.
 - [ ] Establish paired Jupytext `.py`/`.ipynb` policy, pairing metadata, synchronization check, deterministic execution, output-cleaning rule, and review process.
 - [ ] Make all examples small, deterministic, offline-capable after installation, and linked from relevant docs.
 - [ ] Add deterministic paired `examples/smoke/graph_to_export.py` and `examples/smoke/graph_to_export.ipynb` artifacts.
@@ -713,7 +743,7 @@ Record any newly discovered starting blocker here before changing current-stage 
 
 ### Blocks Stage 0 Exit And Stage 9 Implementation
 
-- [ ] `[PARTIAL: live host evidence required]` anywidget 0.11 with bundled Cytoscape 3.34 is provisionally selected; native drag/drop implementation and headless tests pass [V005]. Final acceptance requires the documented manual interaction smoke in both JupyterLab and VS Code before Stage 0 can close or Stage 9 implementation can start.
+- [x] anywidget 0.11 with bundled Cytoscape 3.34 is accepted for the notebook editor after native implementation, automated evidence, import-path correction, and project-owner live acceptance [V005, V008, V009]. Expanded JupyterLab/VS Code compatibility and polish remain Stage 9 requirements, not Stage 0 blockers.
 
 ### Blocks Stage 1 Completion
 
@@ -744,6 +774,10 @@ Record any newly discovered starting blocker here before changing current-stage 
 - [x] `2026-07-14`: Defined the editor as an optional installation extra and required stable v1 feature; source/alpha core previews may precede Stage 9.
 - [x] `2026-07-14`: Adopted the branch workflow: `dev` is cut from `main`; phase branches are cut from `dev`; agents commit atomic work to the active phase branch; merges to `dev`/`main` and release tags require the project owner's explicit decision.
 - [x] `2026-07-14`: Accepted the provisional Stage 1 dependency input [V006, V007]: released CGSmiles 1.0.2, released GMSO 0.16.2, mBuild commit `d251a54562ac1ba276887673ca2d3d567bd366e3`, anywidget 0.11 candidate, and Sphinx 8.2.3/MyST 5.1/Read the Docs theme 3.1. Final release ranges remain unresolved.
+- [x] `2026-07-14`: Accepted anywidget 0.11 with bundled Cytoscape 3.34 as the notebook UI technology after owner live smoke [V005, V008, V009]; expanded JupyterLab/VS Code host coverage and polish are Stage 9 work.
+- [x] `2026-07-14`: Closed Stage 0 and authorized Stage 1 foundation work after the project owner accepted the notebook interaction direction [V009]. No molecule export capability was claimed by the spike.
+- [x] `2026-07-14`: Kept PolyGraph general-purpose: exact edge endpoints and bond order are chemistry authority; JSON-compatible namespaced labels, notes, and profile annotations are non-authoritative unless validated typed fields explicitly agree with the core contract.
+- [x] `2026-07-14`: Defined glycan convenience as a first-party optional PolyGraph profile/module/resource pack initially, with SNFG and typed linkage behavior layered on the generic profile extension boundary; future external packs may use the same boundary.
 
 ## Definition Of Done
 
@@ -766,12 +800,14 @@ Apply this reusable criteria template to each feature or stage. Do not check the
 - [ ] Wheel/sdist metadata names distribution `polygraph-builder`, imports `polygraph`, declares Python `>=3.12` and MIT, and exposes one consistent version.
 - [ ] Installed wheel contains and reads all approved templates, GLYCAM resources, schema files, provenance, checksums, and citations.
 - [ ] Linear, branched, cyclic, and crosslinked simple graphs validate and build with exact endpoint sites; disconnected/multiedge/invalid graphs fail clearly.
+- [ ] JSON-compatible namespaced edge annotations round-trip deterministically, and changing free-form labels/notes cannot alter authoritative endpoints, bond order, topology, assembly, or exported chemistry.
 - [ ] CGSmiles compilation and immutable assembly planning are deterministic across insertion order.
 - [ ] Native mBuild Polymer/Path and Port/`force_overlap` paths produce validated topology, geometry, caps, and open sites.
 - [ ] Same-seed conformer builds meet documented reproducibility bounds and diagnostic failures are actionable.
 - [ ] `BuildResult`, mBuild, RDKit `AtomPDBResidueInfo`, PDB, SDF, and versioned manifest preserve required mappings and metadata.
 - [ ] PDB limits and optional OpenFF/GMSO/HOOMD conversion losses are detected and reported.
 - [ ] GLYCAM representative builds pass coverage, naming, provenance, checksum, citation, and independent downstream validation.
+- [ ] Glycan typed linkage fields agree with authoritative donor C1/C2 and acceptor oxygen sites, automatic labels are deterministic, mismatches fail, and special anomeric-to-anomeric linkages retain both explicit endpoints.
 - [ ] Notebook editor visibly completes drag/drop, exact-site editing, undo/redo, validation, build, save/load, and export.
 - [ ] Paired Jupytext notebooks are synchronized, deterministic, executable, and reflected in strict Diataxis docs.
 - [ ] `bash examples/smoke/release_candidate.sh 0.1.0rc1` (using the actual candidate version) installs the TestPyPI artifact in isolation and completes the full documented graph-to-export workflow without source-tree imports.
