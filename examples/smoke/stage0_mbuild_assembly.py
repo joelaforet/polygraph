@@ -611,6 +611,174 @@ def prove_cycle_route(randomizer: random.Random) -> str:
     )
 
 
+def prove_crosslinked_route(randomizer: random.Random) -> str:
+    nodes = ("A", "B", "C", "D")
+    requested_edges = [
+        (first, second)
+        for index, first in enumerate(nodes)
+        for second in nodes[index + 1 :]
+    ]
+    insertion_orders = []
+    for _ in range(2):
+        shuffled = requested_edges.copy()
+        randomizer.shuffle(shuffled)
+        insertion_orders.append(shuffled)
+    if insertion_orders[0] == insertion_orders[1]:
+        insertion_orders[1].reverse()
+    assert insertion_orders[0] != insertion_orders[1]
+
+    plans = []
+    graphs = []
+    for insertion_order in insertion_orders:
+        graph = nx.Graph()
+        graph.add_nodes_from(reversed(nodes))
+        graph.add_edges_from(insertion_order)
+        tree = deterministic_bfs_edges(graph, source="A")
+        tree_set = {canonical_edge(*edge) for edge in tree}
+        closures = tuple(
+            sorted(
+                canonical_edge(*edge)
+                for edge in graph.edges
+                if canonical_edge(*edge) not in tree_set
+            )
+        )
+        graphs.append(graph)
+        plans.append((tree, closures))
+    expected_tree = (("A", "B"), ("A", "C"), ("A", "D"))
+    expected_closures = (("B", "C"), ("B", "D"), ("C", "D"))
+    assert plans[0] == plans[1] == (expected_tree, expected_closures)
+    graph = graphs[0]
+    all_edges = {canonical_edge(*edge) for edge in graph.edges}
+    assert len(graph) == 4 and len(all_edges) == 6
+    assert cyclomatic_rank(graph) == 3
+
+    template = make_carbon_template(
+        "ch-template",
+        (
+            ("site-0", (1.0, 2.0, 3.0)),
+            ("site-1", (-2.0, 1.0, 3.0)),
+            ("site-2", (3.0, -2.0, 1.0)),
+        ),
+    )
+    template_snapshot = compound_snapshot(template)
+    assert template.n_particles == 2 and template.n_bonds == 1
+
+    height = np.sqrt(2.0 / 3.0) * BOND_LENGTH
+    coordinates = {
+        "A": np.array([0.0, 0.0, 0.0]),
+        "B": np.array([BOND_LENGTH, 0.0, 0.0]),
+        "C": np.array([BOND_LENGTH / 2, np.sqrt(3.0) * BOND_LENGTH / 2, 0.0]),
+        "D": np.array(
+            [BOND_LENGTH / 2, np.sqrt(3.0) * BOND_LENGTH / 6, height]
+        ),
+    }
+    assert all(
+        np.isclose(
+            np.linalg.norm(coordinates[first] - coordinates[second]),
+            BOND_LENGTH,
+            atol=POSITION_TOLERANCE,
+        )
+        for first, second in requested_edges
+    )
+
+    instances = {}
+    for node in nodes:
+        instance = mb.clone(template)
+        for old_label, neighbor in zip(
+            ("site-0", "site-1", "site-2"), sorted(graph.neighbors(node))
+        ):
+            port = relabel_port(instance, old_label, f"to-{neighbor}")
+            orient_port(port, coordinates[neighbor] - coordinates[node])
+            port.update_separation(BOND_LENGTH / 2)
+        carbon = next(instance.particles_by_name("C"))
+        instance.translate(coordinates[node] - carbon.pos)
+        instances[node] = instance
+
+    root = mb.Compound(name="crosslinked-assembly")
+    for node in nodes:
+        root.add(instances[node], label=node)
+    assert len(root.children) == 4
+    assert all(instance.parent is root for instance in instances.values())
+
+    consumed = []
+    for parent, child in expected_tree:
+        parent_port = instances[parent].labels[f"to-{child}"]
+        child_port = instances[child].labels[f"to-{parent}"]
+        consumed.extend((parent_port, child_port))
+        mb.force_overlap(
+            move_this=instances[child],
+            from_positions=child_port,
+            to_positions=parent_port,
+            bond_order=1.0,
+        )
+
+    closure_distances = []
+    for closure_index, (first, second) in enumerate(expected_closures):
+        # Native tree and closure transforms may choose torsion. Restore the
+        # plan geometry and every still-open closure direction before checking.
+        for node, instance in instances.items():
+            carbon = next(instance.particles_by_name("C"))
+            instance.translate(coordinates[node] - carbon.pos)
+        for pending_first, pending_second in expected_closures[closure_index:]:
+            orient_port(
+                instances[pending_first].labels[f"to-{pending_second}"],
+                coordinates[pending_second] - coordinates[pending_first],
+            )
+            orient_port(
+                instances[pending_second].labels[f"to-{pending_first}"],
+                coordinates[pending_first] - coordinates[pending_second],
+            )
+
+        first_port = instances[first].labels[f"to-{second}"]
+        second_port = instances[second].labels[f"to-{first}"]
+        consumed.extend((first_port, second_port))
+        closure_distances.append(
+            checked_closure(instances[second], second_port, first_port)
+        )
+    assert len(closure_distances) == 3
+    assert all(distance <= CLOSURE_TOLERANCE for distance in closure_distances)
+
+    inter = instance_edge_data(root, instances)
+    assert set(inter) == all_edges
+    assert len(inter) == 6
+    assert all(order == 1.0 for order, _ in inter.values())
+    assert all(
+        np.isclose(length, BOND_LENGTH, atol=POSITION_TOLERANCE)
+        for _, length in inter.values()
+    )
+    assert root.n_particles == 8
+    assert root.n_bonds == 10
+    assert {
+        bond_order(data) for *_, data in root.bonds(return_bond_order=True)
+    } == {1.0}
+    assert_connected(root)
+    assert_valence(root)
+    assert all(
+        np.allclose(
+            next(instances[node].particles_by_name("C")).pos,
+            coordinates[node],
+            atol=POSITION_TOLERANCE,
+        )
+        for node in nodes
+    )
+    assert cyclomatic_rank(root.bond_graph) == 3
+    fragment_graph = nx.Graph()
+    fragment_graph.add_edges_from(inter)
+    assert len(fragment_graph) == 4
+    assert fragment_graph.number_of_edges() == 6
+    assert cyclomatic_rank(fragment_graph) == 3
+    assert all(unique_ports(instance) == [] for instance in instances.values())
+    assert len(consumed) == 12
+    assert all(port.used and port.parent is None for port in consumed)
+    assert compound_snapshot(template) == template_snapshot
+
+    return (
+        "PASS crosslinked atoms=8 bonds=10 fragments=4 inter_edges=6 "
+        "tree_edges=3 closures=3 geometry_checks=3 cyclomatic_rank=3 "
+        "ports_consumed=12 bond_order=1.0"
+    )
+
+
 def main() -> int:
     random.seed(SEED)
     np.random.seed(SEED)
@@ -618,6 +786,7 @@ def main() -> int:
     output_lines = sorted(
         (
             prove_branched_route(),
+            prove_crosslinked_route(randomizer),
             prove_cycle_route(randomizer),
             prove_linear_route(),
             prove_path_policy_and_ignored_graph(),

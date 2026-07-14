@@ -25,6 +25,7 @@ Expected output:
 ```text
 Phase 0 native mBuild assembly spike (seed=20260714)
 PASS branched atoms=14 bonds=13 fragments=4 inter_edges=3 ports_consumed=6 bond_order=1.0;native_findings arbitrary_attrs_cloned=false available_ports_aliases=count_twice
+PASS crosslinked atoms=8 bonds=10 fragments=4 inter_edges=6 tree_edges=3 closures=3 geometry_checks=3 cyclomatic_rank=3 ports_consumed=12 bond_order=1.0
 PASS cycle atoms=12 bonds=12 fragments=4 tree_edges=3 closures=1 cyclomatic_rank=1 bond_order=1.0 bad_closure=rejected
 PASS linear open_atoms=24 open_bonds=23 capped_atoms=26 capped_bonds=25 repeats=4 inter_repeat_order=0.0 known_gap=requested_1
 PASS path_policy linear_only=true build_from_path_uses_bond_graph=false
@@ -49,8 +50,8 @@ the terminal repeat children, so full terminal-child centers include those
 caps; the center assertion deliberately measures the unchanged six-atom
 repeat core.
 
-The branched and cyclic routes use native `mb.clone`, hydrogen removal,
-`Port.update_orientation`, `Port.update_separation`, and
+The branched, cyclic, and multiply-crosslinked routes use native `mb.clone`,
+hydrogen removal, `Port.update_orientation`, `Port.update_separation`, and
 `mb.force_overlap`. No replacement port is constructed manually. Removing a
 bonded hydrogen causes native `Compound.remove`/`remove_bond` behavior to add a
 replacement port on the carbon anchor. The spike discovers that exact new
@@ -79,6 +80,27 @@ are mapped to the requested 0.154 nm square geometry. The only non-tree edge,
 call. The result has 12 atoms, 12 bonds, four order-1.0 inter-fragment edges of
 length 0.154 nm, cyclomatic rank one at both atom and fragment levels, four
 direct instance children, correct valence, and no unconsumed ports.
+
+The multiply-crosslinked fixture is a distinct K4 network, not another
+single-cycle case. It clones four CH-like carbon instances from one unchanged
+three-port template and labels each port for one of the other three instances.
+Two shuffled input edge orders produce the same sorted-neighbor BFS tree
+`A-B`, `A-C`, `A-D` and the same sorted closure plan `B-C`, `B-D`, `C-D`.
+The tree uses three explicit native `force_overlap` calls. Before each of the
+three closures, the bonded carbon anchors are restored to exact
+regular-tetrahedron vertices with every pair separated by 0.154 nm, and all
+still-open closure ports are oriented toward their requested neighbors. Each
+closure passes the pre-closure port-distance gate before exactly one explicit
+order-1.0 `force_overlap` call.
+
+The resulting K4 has four direct fragment children, six unique inter-fragment
+edges, three non-tree closures, and fragment-level cyclomatic rank three. Its
+four carbons and four retained hydrogens give 8 atoms and 10 bonds, connected
+atom-level topology with cyclomatic rank three, carbon valence four, and
+hydrogen valence one. Every inter-fragment edge occurs exactly once at order
+1.0 and length 0.154 nm. All twelve ports are marked used and removed, while
+the source template's structure, coordinates, bonds, labels, port directions,
+separations, and used states remain unchanged.
 
 ## Critical findings
 
@@ -130,8 +152,11 @@ Route eligibility should be deliberately narrow:
 - Use explicitly labelled `Port` objects and
   `force_overlap(..., bond_order=...)` for arbitrary graph plans. Build a
   deterministic spanning tree, establish planned geometry, distance-check
-  each non-tree closure, close each requested edge once, and strictly compare
-  the resulting edge set with the plan.
+  each sorted non-tree closure, close each requested edge once, and strictly
+  compare the resulting edge set with the plan. Multi-cycle plans must repeat
+  geometry establishment and port orientation after any native transform that
+  can perturb later closure sites; a single successful closure is not evidence
+  that the remaining closure geometry is still acceptable.
 - Normalize bond orders from the immutable plan in a later production adapter
   after native assembly and validation. Do not normalize the observed Polymer
   `0.0` behavior inside this evidence spike, because doing so would conceal
@@ -139,12 +164,13 @@ Route eligibility should be deliberately narrow:
 
 ## Limitations
 
-- This is one fixed in-memory methane/ethane-scale fixture, not a survey of
+- These are fixed in-memory methane/ethane-scale fixtures, not a survey of
   stereochemistry, aromaticity, charged fragments, periodic bonds, force-field
   typing, minimization, or large-system behavior.
-- Path placement and square remapping are geometry evidence, not a relaxation
-  strategy. Native port matching may select torsion, and production geometry
-  needs an explicit policy before closure.
+- Path placement and square/tetrahedron remapping are geometry evidence, not a
+  relaxation strategy. Native port matching may select torsion, and production
+  geometry needs an explicit policy before every closure. The K4 proof shows
+  three deterministic closures, not general strained-network embeddability.
 - The spike validates the exact installed mBuild commit above. A released or
   later development build needs the same probe before its behavior is assumed.
 - The script uses no Polygraph package because no production assembly adapter
