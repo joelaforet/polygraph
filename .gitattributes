@@ -1,0 +1,5 @@
+# Dependency locks are generated artifacts but still require dependency review.
+pixi.lock linguist-generated=true
+**/pixi.lock linguist-generated=true
+package-lock.json linguist-generated=true
+**/package-lock.json linguist-generated=true
