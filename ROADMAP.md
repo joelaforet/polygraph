@@ -6,7 +6,7 @@ Repository-level execution plan for building and releasing PolyGraph across mult
 
 | Field | Value |
 | --- | --- |
-| Roadmap schema/version | `1.0` |
+| Roadmap schema/version | `1.1` |
 | Last updated | `2026-07-14` |
 | Current stage | `Stage 0: risk spikes` |
 | Last completed stage | `None` |
@@ -17,12 +17,12 @@ Repository-level execution plan for building and releasing PolyGraph across mult
 This file is the persistent handoff, ordering, and acceptance record for implementation work. Keep it executable: every completed item must point to code, verification, a smoke path, or documentation that exists in the repository.
 
 - [ ] means incomplete. It may be started, blocked, or partially implemented.
-- [x] means complete and verified in the repository.
-- Check a feature only after its implementation, automated tests, user-facing smoke path, and documentation are all complete.
-- Check a stage exit gate only after every required item in that stage is checked and its verification evidence is recorded.
+- [x] means an implementation is complete with evidence, or a stable decision is accepted and present in the Resolved Decision Log.
+- Check an implementation feature only after its implementation, automated tests, user-facing smoke path, and documentation are all complete, and cite a Verification Evidence Log ID such as `[V001]` nearby.
+- Check a stage exit gate only after every required item in that stage is checked and its verification evidence IDs are recorded.
 - Never check an item merely because an API stub, design note, or happy-path implementation exists.
 - Update the traceability table whenever current stage, last completed stage, or next recommended item changes.
-- Record verification beside the completed item or in the commit/PR description using exact commands and outcomes.
+- Record exact commands, outcomes, and artifacts in the Verification Evidence Log. A commit/PR description alone is not persistent roadmap evidence.
 - Preserve unchecked boxes for deferred work. Do not delete an incomplete requirement to make a stage appear complete.
 - Add newly discovered work to the earliest stage whose exit gate depends on it.
 - Use `[PARTIAL: short reason]` after an unchecked item when useful work exists but completion criteria are unmet.
@@ -30,19 +30,35 @@ This file is the persistent handoff, ordering, and acceptance record for impleme
 - Use `[DECISION: question]` after an unchecked item when a durable choice is still open.
 - Remove status annotations only when resolved; add the resolution to the decisions and blockers register.
 
+## Requirement Authority
+
+- The central smoke table is a navigation index; each detailed per-stage checklist is the feature authority.
+- Definition of Done is a reusable quality criteria template, not persistent completion state.
+- Release Acceptance Tests are the stable v1 release gate.
+- If duplicated text conflicts, the detailed per-stage requirement controls until the roadmap is reconciled.
+- Stable decisions are tracked through the Resolved Decision Log rather than implementation evidence IDs.
+
 ## Session Operating Procedure
 
-- [ ] Read this roadmap, especially traceability, the current stage, and the blockers register.
-- [ ] Inspect `git status`, unstaged and staged diffs, and recent history before editing.
-- [ ] Do not revert or overwrite unrelated work. Stop and report a direct conflict.
-- [ ] Choose the next unchecked item whose dependencies and preceding exit gates are satisfied.
-- [ ] State the acceptance path before implementation: tests, docs, and deterministic smoke artifact.
-- [ ] Make the smallest cohesive implementation and use atomic commits.
-- [ ] Add or update a deterministic example under `examples/smoke/` for each feature stage.
-- [ ] Run the applicable automated checks and the user-facing smoke path.
-- [ ] Record exact verification commands and outcomes; never claim completion without this evidence.
-- [ ] Update this roadmap in the feature commit, or in an immediate follow-up roadmap-only commit.
-- [ ] Reinspect the final diff and status. Commit only intended files and do not push unless requested.
+1. Read this roadmap, especially traceability, the current stage, and the blockers register.
+2. Inspect `git status`, unstaged and staged diffs, and recent history before editing.
+3. Do not revert or overwrite unrelated work. Stop and report a direct conflict.
+4. Choose the next unchecked item whose dependencies and preceding exit gates are satisfied. Cross-stage work may overlap only where that stage explicitly permits it.
+5. State the acceptance path before implementation: tests, docs, and deterministic smoke artifact.
+6. Make the smallest cohesive implementation and use atomic commits.
+7. Add or update a deterministic example under `examples/smoke/` for each feature stage.
+8. Run the applicable automated checks and the user-facing smoke path.
+9. Add a Verification Evidence Log row with exact commands, outcomes, and artifacts; never claim or check completion without its evidence ID.
+10. Update this roadmap in the feature commit, or in an immediate follow-up roadmap-only commit.
+11. Reinspect the final diff and status. Commit only intended files and do not push unless requested.
+
+## Verification Evidence Log
+
+This log is mandatory. Use sequential, never-reused IDs. Every checked implementation or release item must cite a nearby evidence ID such as `[V001]`, or map unambiguously to a row naming that exact item. Documentation-only roadmap maintenance may be logged without marking feature work complete.
+
+| ID | Date | Roadmap item/stage | Commit/PR | Exact command(s) | Outcome/artifact |
+| --- | --- | --- | --- | --- | --- |
+| V000 | 2026-07-14 | Roadmap v1.0 document only; no feature or stage completion | `337ef12` | `git diff --cached --check -- ROADMAP.md`; `file ROADMAP.md` | Whitespace check passed; `ROADMAP.md` reported as ASCII text. |
 
 ## How To Smoke-Test Current Work
 
@@ -69,6 +85,7 @@ pixi run docs
 pixi run docs-linkcheck
 pixi run notebook-smoke
 pixi run package-smoke
+pixi run ci-parity
 ```
 
 - `format` runs Ruff formatting and must leave no unexpected diff in verification mode.
@@ -80,15 +97,17 @@ pixi run package-smoke
 - `docs-linkcheck` checks documentation links.
 - `notebook-smoke` executes paired smoke notebooks non-interactively.
 - `package-smoke` builds wheel/sdist, installs the wheel in isolation, imports `polygraph`, and reads bundled resources.
+- `ci-parity` runs the complete required local equivalent of pull-request CI checks and fails if any required check fails.
 
 ### Interactive And Manual Smoke Tests
 
-Automated checks are not substitutes for these visible user paths. Each feature stage must add a small deterministic artifact under `examples/smoke/`; users must not have to infer test commands from the test suite.
+Automated checks are not substitutes for these visible user paths. This table is a navigation index; the detailed per-stage smoke section is authoritative. Each feature stage must add a small deterministic artifact under `examples/smoke/`; users must not have to infer test commands from the test suite.
 
 | Stage/capability | Expected command or artifact | Visible success criteria |
 | --- | --- | --- |
 | 0 dependency capabilities | `pixi run python examples/smoke/stage0_dependency_capabilities.py` | Prints dependency versions and pass/fail capability matrix. |
-| 0 literal drag/drop spike | `examples/smoke/stage0_drag_drop.ipynb` | A fragment can be dragged, dropped, selected, and connected in a live notebook. |
+| 0 literal drag/drop spike | `pixi run jupyter lab examples/smoke/stage0_drag_drop.ipynb` | A fragment can be dragged, dropped, selected, and connected in a live notebook. |
+| 1 foundation | `pixi run package-smoke && pixi run docs` | Isolated artifact install/import/resource checks pass and a warning-free local docs site is built. |
 | 2 graph JSON | `pixi run python examples/smoke/graph_json.py` | Connected graph is validated, serialized, reloaded, and reports stable IDs/sites. |
 | 3 fragment validation | `pixi run python examples/smoke/fragment_validation.py` | Valid fragment/template passes and deliberately invalid site/mapping cases show exact diagnostics. |
 | 4 resolver/plan | `pixi run python examples/smoke/assembly_plan.py` | CGSmiles round-trip resolves exact endpoint sites and prints a deterministic immutable plan. |
@@ -98,9 +117,10 @@ Automated checks are not substitutes for these visible user paths. Each feature 
 | 6 conformers | `pixi run python examples/smoke/conformer_reproducibility.py` | Same seed gives matching coordinates/diagnostics; changed seed is reported. |
 | 7 export bundle | `pixi run python examples/smoke/export_bundle.py` | PDB, SDF, and versioned JSON manifest are written and round-trip metadata checks pass. |
 | 8 GLYCAM | `pixi run python examples/smoke/glycam_profile.py` | Curated glycan builds, contextual names validate, and coverage/provenance are printed. |
-| 9 notebook UI | `pixi run jupyter lab examples/smoke/polygraph_editor.ipynb` | Palette drag/drop, exact-site edge editing, undo/redo, validation, build, and export work visibly. |
-| 10 paired notebooks | `pixi run notebook-smoke` then open `examples/` | Paired `.py`/`.ipynb` content matches and all documented notebooks execute. |
-| 12 release candidate | `pixi run package-smoke` and release acceptance checklist | Clean wheel install reproduces the documented graph-to-export path. |
+| 9 notebook UI | `pixi run jupyter lab examples/smoke/polygraph_editor.ipynb` | Palette drag/drop, exact-site edge editing, undo/redo, validation, build, save/load, and export work visibly. |
+| 10 paired notebooks | `pixi run notebook-smoke && pixi run jupyter lab examples/smoke/graph_to_export.ipynb` | The named deterministic notebook and all documented pairs synchronize and execute successfully. |
+| 11 CI parity | `pixi run ci-parity` | Every required local CI-equivalent check passes and the task exits zero. |
+| 12 release candidate | `bash examples/smoke/release_candidate.sh 0.1.0rc1` | Installs the requested TestPyPI artifact in isolation and completes the full graph-to-export, GLYCAM, and editor acceptance path. |
 
 ## Stable Decisions
 
@@ -119,7 +139,7 @@ Automated checks are not substitutes for these visible user paths. Each feature 
 - [x] RDKit atoms use `AtomPDBResidueInfo` for atom name, residue name/number, chain, and related PDB metadata.
 - [x] PolyGraph exposes generic open attachment sites. PolyzyMD owns protein conjugation workflows.
 - [x] GLYCAM_06j-1 XML is bundled and maintained with provenance, checksum, and citation only after redistribution/license confirmation.
-- [x] The optional notebook editor supports drag/drop and a broad GLYCAM profile.
+- [x] The notebook editor is an optional installation extra but a required PolyGraph stable v1 feature; source and alpha core previews may precede Stage 9, but stable v1 and full-roadmap completion may not.
 - [x] Documentation mirrors PolyzyMD's visual style while strictly separating Diataxis tutorials, how-to guides, reference, and explanation, plus a contributor guide.
 - [x] Documentation uses Sphinx, the Read the Docs theme, and MyST.
 - [x] Executable examples use paired Jupytext `.py` and `.ipynb` notebooks.
@@ -178,12 +198,14 @@ Automated checks are not substitutes for these visible user paths. Each feature 
 
 - [ ] Build a dependency capability matrix for NetworkX, CGSmiles, mBuild, RDKit, Jupytext, Sphinx, and candidate optional OpenFF/GMSO/HOOMD and widget stacks on Python 3.12.
 - [ ] Exercise candidate version ranges in a disposable environment and record install conflicts, upstream gaps, minimum versions, and provisional pins.
+- [ ] Select and record an accepted provisional dependency set sufficient to complete Stage 1 environments and locks; final release ranges remain subject to later compatibility evidence.
 - [ ] Prove deterministic CGSmiles read/write/resolution for exact site IDs at both endpoints, including repeated fragment types, branches, cycles, and invalid/missing sites.
 - [ ] Prove a native mBuild `Polymer` + `Path` linear assembly route with controlled orientation and endpoint ports.
 - [ ] Prove a native mBuild `Port` + `force_overlap` arbitrary graph route for branched, cyclic, and crosslinked examples, including explicit cycle closure.
 - [ ] Prove metadata transfer into RDKit `AtomPDBResidueInfo`, PDB, SDF, and optional OpenFF conversion; identify unavoidable losses and PDB limits.
 - [ ] Build a literal notebook drag/drop spike using real candidate widget technology, not a static mockup.
 - [ ] Demonstrate selection, fragment drop, edge creation between exact sites, and Python-side state synchronization in the spike.
+- [ ] Select and record the final notebook UI technology from literal spike evidence; this decision gates Stage 0 exit and Stage 9 implementation.
 - [ ] Record accepted/rejected approaches and upstream API references in `docs/explanation/risk-spikes.md` or an interim `spikes/README.md`.
 - [ ] Add deterministic `examples/smoke/stage0_dependency_capabilities.py` and `examples/smoke/stage0_drag_drop.ipynb`.
 
@@ -201,15 +223,15 @@ Automated checks are not substitutes for these visible user paths. Each feature 
 ### Interactive Smoke Test
 
 - [ ] Run `pixi run python examples/smoke/stage0_dependency_capabilities.py` when Stage 1 task infrastructure exists; until then record the exact temporary environment command.
-- [ ] Open `examples/smoke/stage0_drag_drop.ipynb` and visibly drag, drop, select, and connect two fragments at chosen sites.
+- [ ] Run `pixi run jupyter lab examples/smoke/stage0_drag_drop.ipynb` when Stage 1 task infrastructure exists; visibly drag, drop, select, and connect two fragments at chosen sites.
 
 ### Exit Gate
 
-- [ ] **Stage 0 complete:** exact-site resolution, three mBuild topology classes, metadata transfer, and literal notebook interaction are proven or have explicit blocking upstream issues; dependency/UI decisions are recorded with verification evidence.
+- [ ] **Stage 0 complete:** exact-site resolution, three mBuild topology classes, metadata transfer, and literal notebook interaction are proven; accepted provisional dependency and final UI technology decisions are recorded with verification evidence.
 
 ## Stage 1: Foundation
 
-**Dependencies:** Stage 0 dependency findings sufficient to select compatible ranges.
+**Dependencies and allowed overlap:** Stage 1 bootstrap work may overlap Stage 0 after enough dependency findings exist to scaffold environments. The Stage 1 exit gate cannot close until Stage 0 closes and its accepted provisional dependency and UI technology decisions are recorded.
 
 ### Deliverables
 
@@ -217,7 +239,7 @@ Automated checks are not substitutes for these visible user paths. Each feature 
 - [ ] Configure distribution metadata for `polygraph-builder`, import `polygraph`, Python `>=3.12`, and MIT licensing.
 - [ ] Establish one authoritative package version source; runtime version access uses `importlib.metadata.version("polygraph-builder")` rather than a second literal.
 - [ ] Create Pixi `dev`, `docs`, `notebook`, and `integration` environments with compatible locked dependencies.
-- [ ] Define stable tasks: `format`, `lint`, `typecheck`, `test-unit`, `test-integration`, `docs`, `docs-linkcheck`, `notebook-smoke`, and `package-smoke`.
+- [ ] Define stable tasks: `format`, `lint`, `typecheck`, `test-unit`, `test-integration`, `docs`, `docs-linkcheck`, `notebook-smoke`, `package-smoke`, and `ci-parity`.
 - [ ] Create the `src/`, `tests/`, `docs/`, `examples/smoke/`, and workflow skeletons.
 - [ ] Configure Ruff as the only formatter and linter.
 - [ ] Configure gating mypy for supported source and tests with explicit, narrowly scoped exceptions.
@@ -236,16 +258,16 @@ Automated checks are not substitutes for these visible user paths. Each feature 
 ### Documentation
 
 - [ ] Document installation, development setup, task names, environment purposes, test markers, and package/version policy.
-- [ ] Publish a minimal RTD landing page with Diataxis placeholders and contributor setup.
+- [ ] Create a locally buildable, RTD-ready landing page with Diataxis placeholders and contributor setup; hosted RTD publication is not a Stage 1 requirement.
 
 ### Interactive Smoke Test
 
-- [ ] Run all four `pixi install -e ...` commands and `pixi run package-smoke` from a clean checkout.
+- [ ] Run all four `pixi install -e ...` commands, then `pixi run package-smoke && pixi run docs` from a clean checkout.
 - [ ] Open the locally built docs and verify navigation, style baseline, and rendered MyST content.
 
 ### Exit Gate
 
-- [ ] **Stage 1 complete:** clean checkout installs all environments; every stable task exists; CI skeleton passes; wheel import/resource and docs smoke paths succeed.
+- [ ] **Stage 1 complete:** Stage 0 is closed with accepted provisional dependency and UI technology decisions recorded; clean checkout installs all environments; every stable task exists; CI skeleton passes; wheel import/resource and local docs smoke paths succeed.
 
 ## Stage 2: NetworkX Graph Contract And Versioned JSON
 
@@ -459,7 +481,7 @@ Automated checks are not substitutes for these visible user paths. Each feature 
 
 ## Stage 8: GLYCAM Profile
 
-**Dependencies:** Stages 3, 5, and 7. Redistribution is required before release, not before local parser/template work.
+**Dependencies:** Stages 3, 5, and 7. Redistribution/license confirmation blocks distributable vendoring, the Stage 8 exit gate, and release, but does not block local parser/template investigation.
 
 ### Deliverables
 
@@ -494,13 +516,13 @@ Automated checks are not substitutes for these visible user paths. Each feature 
 
 - [ ] **Stage 8 complete:** legal redistribution is confirmed, resources are traceable, supported GLYCAM chemistry validates end-to-end, and all gaps are explicit.
 
-## Stage 9: Optional Notebook Editor
+## Stage 9: Notebook Editor (Optional Install, Required For v1)
 
 **Dependencies:** Stages 2-8 as consumed by the UI; Stage 0 UI technology decision.
 
 ### Deliverables
 
-- [ ] Implement the selected notebook widget/editor as an optional dependency, with a typed Python state boundary.
+- [ ] Implement the selected notebook widget/editor as an optional installation extra and required stable v1 feature, with a typed Python state boundary.
 - [ ] Provide a fragment palette with search/filtering and broad GLYCAM profile coverage.
 - [ ] Support literal drag/drop to a canvas and deterministic graph node creation.
 - [ ] Apply SNFG styling from `DisplaySpec` while keeping canvas layout presentation-only.
@@ -521,7 +543,7 @@ Automated checks are not substitutes for these visible user paths. Each feature 
 ### Documentation
 
 - [ ] Add a notebook editor tutorial, UI how-to/reference, accessibility notes, state model explanation, and troubleshooting.
-- [ ] Clearly label the editor optional and show equivalent Python API operations.
+- [ ] Clearly label the editor installation extra as optional, state that the feature is required for stable v1, and show equivalent Python API operations.
 
 ### Interactive Smoke Test
 
@@ -540,12 +562,14 @@ Automated checks are not substitutes for these visible user paths. Each feature 
 - [ ] Mirror PolyzyMD's visual language through maintainable Sphinx theme configuration without copying product identity.
 - [ ] Enforce distinct Diataxis sections: tutorials, how-to guides, reference, and explanation.
 - [ ] Add a contributor guide covering setup, architecture, contracts, tests, docs, resources, commits, and roadmap updates.
-- [ ] Complete installation, quickstart, graph-to-export tutorial, GLYCAM tutorial, and optional editor tutorial.
+- [ ] Complete installation, quickstart, graph-to-export tutorial, GLYCAM tutorial, and editor tutorial with optional-extra installation instructions.
 - [ ] Generate or maintain API/schema reference without mixing tutorial prose into reference pages.
 - [ ] Document architecture, native dependency boundaries, deterministic planning, metadata, security/provenance, and limitations.
 - [ ] Establish paired Jupytext `.py`/`.ipynb` policy, pairing metadata, synchronization check, deterministic execution, output-cleaning rule, and review process.
 - [ ] Make all examples small, deterministic, offline-capable after installation, and linked from relevant docs.
+- [ ] Add deterministic paired `examples/smoke/graph_to_export.py` and `examples/smoke/graph_to_export.ipynb` artifacts.
 - [ ] Add redirects/versioning policy and prepare Read the Docs configuration.
+- [ ] Publish and verify hosted Read the Docs output after the GitHub/RTD connection is available; local docs work may proceed while that external connection is blocked.
 
 ### Automated Tests
 
@@ -562,11 +586,11 @@ Automated checks are not substitutes for these visible user paths. Each feature 
 ### Interactive Smoke Test
 
 - [ ] Run `pixi run docs`, open the local site, and follow a new-user tutorial from clean install through export.
-- [ ] Open paired notebooks and verify visible outputs and narrative match their `.py` sources.
+- [ ] Run `pixi run jupyter lab examples/smoke/graph_to_export.ipynb` and verify visible outputs and narrative match `examples/smoke/graph_to_export.py`.
 
 ### Exit Gate
 
-- [ ] **Stage 10 complete:** docs build/linkcheck/notebooks pass, a new user can complete the core path, and all public APIs and limitations have appropriate Diataxis coverage.
+- [ ] **Stage 10 complete:** local and hosted docs build/linkcheck/notebooks pass, the named deterministic notebook succeeds, a new user can complete the core path, and all public APIs and limitations have appropriate Diataxis coverage.
 
 ## Stage 11: CI And Integration Matrices
 
@@ -597,7 +621,7 @@ Automated checks are not substitutes for these visible user paths. Each feature 
 
 ### Interactive Smoke Test
 
-- [ ] Run the complete stable task set locally and inspect one CI workflow run's logs/artifacts for parity.
+- [ ] Run `pixi run ci-parity`; confirm every required local CI-equivalent check passes with exit status zero, then inspect one CI workflow run's logs/artifacts for parity.
 
 ### Exit Gate
 
@@ -605,21 +629,23 @@ Automated checks are not substitutes for these visible user paths. Each feature 
 
 ## Stage 12: Release Progression And Gates
 
-**Dependencies:** Stages 0-11 and release-only blockers resolved. No calendar-based release promises.
+**Dependencies:** Stages 0-11 and all blockers affecting release resolved. No calendar-based release promises.
 
 ### Deliverables
 
 - [ ] Define release progression: internal development, source preview, packaged alpha, beta after API/format review, release candidate after complete acceptance, stable only after downstream validation.
+- [ ] Permit source/alpha core previews before Stage 9 when labeled incomplete; require Stage 9 editor completion for stable v1 and full-roadmap exit.
 - [ ] Reserve/own `polygraph-builder` on PyPI and verify trusted publishing identity.
 - [ ] Connect GitHub to Read the Docs and verify versioned preview and release builds.
 - [ ] Resolve exact release dependency pins/ranges from Stage 0 and scheduled compatibility evidence.
-- [ ] Finalize UI technology decision from the literal Stage 0 spike; document if editor release cadence differs from core.
+- [ ] Verify the Stage 0 UI technology decision remains supported and the required stable v1 editor is included as an optional installation extra.
 - [ ] Confirm GLYCAM redistribution/license and audit bundled provenance, checksum, citation, and update process.
 - [ ] Review public APIs, JSON/manifest schemas, deprecation policy, and compatibility guarantees.
 - [ ] Audit licenses, notices, secrets, supply chain, artifact reproducibility, and optional dependency boundaries.
 - [ ] Produce changelog/release notes, signed/tagged release process, rollback/yank procedure, and support/security contacts.
 - [ ] Build final wheel/sdist only from a clean tagged commit and publish first to TestPyPI.
 - [ ] Install from TestPyPI in isolation and complete all release acceptance tests before PyPI publication.
+- [ ] Add executable deterministic `examples/smoke/release_candidate.sh`, accepting a version argument and running the isolated TestPyPI full acceptance path without redefining `package-smoke`.
 
 ### Automated Tests
 
@@ -634,29 +660,42 @@ Automated checks are not substitutes for these visible user paths. Each feature 
 
 ### Interactive Smoke Test
 
-- [ ] Install the TestPyPI wheel in a fresh Python 3.12 environment and complete graph JSON, fragment validation, resolver, linear/branched/cyclic assembly, export bundle, GLYCAM, and optional editor smoke paths.
+- [ ] Run `bash examples/smoke/release_candidate.sh 0.1.0rc1`; confirm it installs that TestPyPI version in a fresh Python 3.12 environment and completes graph JSON, fragment validation, resolver, linear/branched/cyclic assembly, export bundle, GLYCAM, and editor smoke paths.
 
 ### Exit Gate
 
-- [ ] **Stage 12 complete:** every release acceptance item passes against immutable artifacts, all release-only blockers are resolved, and published docs/artifacts match the tagged source.
+- [ ] **Stage 12 complete:** every release acceptance item passes against immutable artifacts, all blockers affecting release are resolved, and published docs/artifacts match the tagged source.
 
 ## Decisions And Blockers Register
 
 Statuses here do not replace stage checkboxes. Add an owner, evidence link, and resolution when closing an item.
 
-### Blocks Stage 0/1
+### Blocks Starting Stage 0/1
 
 Nothing blocks starting Stage 0 or Stage 1 as of `2026-07-14`.
 
-- [ ] Record any newly discovered Stage 0/1 blocker here before changing current-stage status.
+Record any newly discovered starting blocker here before changing current-stage status.
+
+### Blocks Stage 0 Exit And Stage 9 Implementation
+
+- [ ] `[DECISION: literal spike required]` Select final notebook UI technology from Stage 0 literal drag/drop evidence. Bootstrap investigation may continue, but Stage 0 cannot close and Stage 9 implementation cannot start without this decision.
+
+### Blocks Stage 1 Completion
+
+- [ ] `[PARTIAL: Stage 0 evidence required]` Select the accepted provisional dependency set after capability spikes. Stage 1 scaffolding may overlap, but its exit gate cannot close first.
+
+### Blocks Stage 8 Exit And Release
+
+- [ ] `[BLOCKED: legal/provenance review]` Confirm GLYCAM_06j-1 redistribution/license terms before distributable vendoring, Stage 8 exit, or release. Local parser/template investigation may proceed without vendoring the resource.
+
+### Blocks Stage 10 Hosted Docs Completion And Release
+
+- [ ] `[BLOCKED: repository/docs admin]` Connect the GitHub repository to Read the Docs. This blocks hosted publication, the hosted-doc portion of Stage 10 completion, and release, but not the local Stage 1 docs skeleton.
 
 ### Blocks Release Only
 
-- [ ] `[BLOCKED: legal/provenance review]` Confirm GLYCAM_06j-1 redistribution/license terms before release or distributable vendoring.
 - [ ] `[BLOCKED: project owner]` Reserve and own the `polygraph-builder` project on PyPI.
-- [ ] `[BLOCKED: repository/docs admin]` Connect the GitHub repository to Read the Docs.
-- [ ] `[PARTIAL: Stage 0 evidence required]` Select exact dependency pins/ranges after capability spikes and compatibility testing.
-- [ ] `[DECISION: literal spike required]` Select final notebook UI technology after the Stage 0 drag/drop spike.
+- [ ] `[PARTIAL: compatibility evidence required]` Finalize release dependency ranges/pins after Stage 0 provisional selection, integration matrices, and scheduled upstream compatibility testing.
 
 ### Non-Blocking Decisions
 
@@ -667,25 +706,26 @@ Nothing blocks starting Stage 0 or Stage 1 as of `2026-07-14`.
 ### Resolved Decision Log
 
 - [x] `2026-07-14`: Adopted product, naming, graph, chemistry authority, output, GLYCAM, editor, documentation, and packaging decisions recorded in Stable Decisions.
+- [x] `2026-07-14`: Defined the editor as an optional installation extra and required stable v1 feature; source/alpha core previews may precede Stage 9.
 
 ## Definition Of Done
 
-A feature or stage is done only when all applicable statements are checked:
+Apply this reusable criteria template to each feature or stage. Do not check these criteria globally; record the result in that item's Verification Evidence Log row.
 
-- [ ] Implementation uses the declared public contracts and native dependency boundaries.
-- [ ] Unit, integration, regression, and failure-path tests exist at the appropriate level and pass.
-- [ ] Determinism, metadata, schema/version, and optional-dependency behavior are tested where relevant.
-- [ ] A small deterministic user-facing artifact exists under `examples/smoke/` and succeeds visibly.
-- [ ] Public API reference and the appropriate tutorial/how-to/explanation content are complete.
-- [ ] Diagnostics are actionable and identify relevant graph/node/edge/fragment/site context.
-- [ ] Verification commands and outcomes are recorded; generated artifacts and worktree diff are inspected.
-- [ ] This roadmap and traceability fields reflect the result in the same commit or an immediate follow-up commit.
-- [ ] The change is an atomic commit with no unrelated files.
+- Implementation uses the declared public contracts and native dependency boundaries.
+- Unit, integration, regression, and failure-path tests exist at the appropriate level and pass.
+- Determinism, metadata, schema/version, and optional-dependency behavior are tested where relevant.
+- A small deterministic user-facing artifact exists under `examples/smoke/` and succeeds visibly.
+- Public API reference and the appropriate tutorial/how-to/explanation content are complete.
+- Diagnostics are actionable and identify relevant graph/node/edge/fragment/site context.
+- Verification commands and outcomes are recorded; generated artifacts and worktree diff are inspected.
+- This roadmap and traceability fields reflect the result in the same commit or an immediate follow-up roadmap commit.
+- The change is an atomic commit with no unrelated files.
 
 ## Release Acceptance Tests
 
 - [ ] Clean Python 3.12 environments install `dev`, `docs`, `notebook`, and `integration` Pixi environments.
-- [ ] `format`, `lint`, `typecheck`, `test-unit`, `test-integration`, `docs`, `docs-linkcheck`, `notebook-smoke`, and `package-smoke` pass.
+- [ ] `format`, `lint`, `typecheck`, `test-unit`, `test-integration`, `docs`, `docs-linkcheck`, `notebook-smoke`, `package-smoke`, and `ci-parity` pass.
 - [ ] Wheel/sdist metadata names distribution `polygraph-builder`, imports `polygraph`, declares Python `>=3.12` and MIT, and exposes one consistent version.
 - [ ] Installed wheel contains and reads all approved templates, GLYCAM resources, schema files, provenance, checksums, and citations.
 - [ ] Linear, branched, cyclic, and crosslinked simple graphs validate and build with exact endpoint sites; disconnected/multiedge/invalid graphs fail clearly.
@@ -697,5 +737,5 @@ A feature or stage is done only when all applicable statements are checked:
 - [ ] GLYCAM representative builds pass coverage, naming, provenance, checksum, citation, and independent downstream validation.
 - [ ] Notebook editor visibly completes drag/drop, exact-site editing, undo/redo, validation, build, save/load, and export.
 - [ ] Paired Jupytext notebooks are synchronized, deterministic, executable, and reflected in strict Diataxis docs.
-- [ ] TestPyPI artifact installs in isolation and completes the full documented graph-to-export workflow without source-tree imports.
+- [ ] `bash examples/smoke/release_candidate.sh 0.1.0rc1` (using the actual candidate version) installs the TestPyPI artifact in isolation and completes the full documented graph-to-export workflow without source-tree imports.
 - [ ] All release blockers are resolved, immutable artifact hashes are recorded, and tagged source, PyPI artifacts, and RTD docs agree.
