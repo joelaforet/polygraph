@@ -6,11 +6,13 @@ Repository-level execution plan for building and releasing PolyGraph across mult
 
 | Field | Value |
 | --- | --- |
-| Roadmap schema/version | `1.1` |
+| Roadmap schema/version | `1.2` |
 | Last updated | `2026-07-14` |
 | Current stage | `Stage 0: risk spikes` |
 | Last completed stage | `None` |
-| Next recommended item | `Stage 0 dependency capability and pinning spike` |
+| Next recommended item | `Run the live Stage 0 notebook interaction smoke in JupyterLab and VS Code` |
+| Integration branch | `dev` |
+| Active phase branch | `phase/0-risk-spikes` |
 
 ## Purpose And Checkbox Rules
 
@@ -42,15 +44,16 @@ This file is the persistent handoff, ordering, and acceptance record for impleme
 
 1. Read this roadmap, especially traceability, the current stage, and the blockers register.
 2. Inspect `git status`, unstaged and staged diffs, and recent history before editing.
-3. Do not revert or overwrite unrelated work. Stop and report a direct conflict.
-4. Choose the next unchecked item whose dependencies and preceding exit gates are satisfied. Cross-stage work may overlap only where that stage explicitly permits it.
-5. State the acceptance path before implementation: tests, docs, and deterministic smoke artifact.
-6. Make the smallest cohesive implementation and use atomic commits.
-7. Add or update a deterministic example under `examples/smoke/` for each feature stage.
-8. Run the applicable automated checks and the user-facing smoke path.
-9. Add a Verification Evidence Log row with exact commands, outcomes, and artifacts; never claim or check completion without its evidence ID.
-10. Update this roadmap in the feature commit, or in an immediate follow-up roadmap-only commit.
-11. Reinspect the final diff and status. Commit only intended files and do not push unless requested.
+3. Follow the branch workflow: `dev` is cut from `main`; each `phase/<number>-<name>` branch is cut from `dev`; agents make atomic commits on the active phase branch. Do not merge a phase branch into `dev` or `main`, and do not tag a release, without the project owner's explicit decision.
+4. Do not revert or overwrite unrelated work. Stop and report a direct conflict.
+5. Choose the next unchecked item whose dependencies and preceding exit gates are satisfied. Cross-stage work may overlap only where that stage explicitly permits it.
+6. State the acceptance path before implementation: tests, docs, and deterministic smoke artifact.
+7. Make the smallest cohesive implementation and use atomic commits.
+8. Add or update a deterministic example under `examples/smoke/` for each feature stage.
+9. Run the applicable automated checks and the user-facing smoke path.
+10. Add a Verification Evidence Log row with exact commands, outcomes, and artifacts; never claim or check completion without its evidence ID.
+11. Update this roadmap in the feature commit, or in an immediate follow-up roadmap-only commit.
+12. Reinspect the final diff and status. Commit only intended files and do not push unless requested.
 
 ## Verification Evidence Log
 
@@ -59,12 +62,45 @@ This log is mandatory. Use sequential, never-reused IDs. Every checked implement
 | ID | Date | Roadmap item/stage | Commit/PR | Exact command(s) | Outcome/artifact |
 | --- | --- | --- | --- | --- | --- |
 | V000 | 2026-07-14 | Roadmap v1.0 document only; no feature or stage completion | `337ef12` | `git diff --cached --check -- ROADMAP.md`; `file ROADMAP.md` | Whitespace check passed; `ROADMAP.md` reported as ASCII text. |
+| V001 | 2026-07-14 | Stage 0 dependency capability matrix | `6fe04e1` | `pixi run --locked --manifest-path spikes/environment/pixi.toml python examples/smoke/stage0_dependency_capabilities.py` | PASS with seed `20260714`; required capabilities and selected optional integrations report versions/provenance, while unselected ipycytoscape is explicitly unavailable. Artifact: `spikes/dependency-capabilities.md`. |
+| V002 | 2026-07-14 | Stage 0 exact CGSmiles endpoint sites | `cfb3a61` | `pixi run --locked --manifest-path spikes/environment/pixi.toml python examples/smoke/stage0_exact_sites.py` | PASS for repeated-fragment linear, branched, and cyclic fixtures under two insertion orders and four explicit negative cases on CGSmiles 1.0.2. Artifact: `spikes/exact-site-resolution.md`. |
+| V003 | 2026-07-14 | Stage 0 native mBuild assembly routes | `2a46852`, `e6800f7` | `pixi run --locked --manifest-path spikes/environment/pixi.toml python examples/smoke/stage0_mbuild_assembly.py` | PASS for Polymer/Path linear, Port/force_overlap branched and cyclic, and K4 crosslinked assembly with three closures. Native Polymer inter-repeat bond order remains a documented `0.0` gap. Artifact: `spikes/mbuild-assembly.md`. |
+| V004 | 2026-07-14 | Stage 0 molecular metadata round trips | `b4481c7` | `pixi run --locked --manifest-path spikes/environment/pixi.toml python examples/smoke/stage0_metadata_roundtrip.py` | PASS for declared CGSmiles, mBuild, RDKit PDB/SDF, and OpenFF preservation/loss contracts with seed `20260714`. Artifact: `spikes/metadata-roundtrip.md`. |
+| V005 | 2026-07-14 | Stage 0 literal notebook editor candidate and headless checks | `14b20ba` | `pixi run --locked --manifest-path spikes/environment/pixi.toml python -m unittest spikes.widget.test_editor`; `pixi exec --spec nodejs node --test spikes/widget/test/editor.test.mjs`; `pixi run --locked --manifest-path spikes/environment/pixi.toml jupytext --paired-paths examples/smoke/stage0_drag_drop.py`; `pixi run --locked --manifest-path spikes/environment/pixi.toml jupytext --test --to py:percent -x examples/smoke/stage0_drag_drop.ipynb`; `pixi run --locked --manifest-path spikes/environment/pixi.toml jupytext --diff examples/smoke/stage0_drag_drop.py examples/smoke/stage0_drag_drop.ipynb` | PASS: 7 Python tests, 4 pure Node tests, paired path, round trip, and empty pair diff. anywidget 0.11 with bundled Cytoscape 3.34 implements native drag/drop; live JupyterLab and VS Code interaction remains unproven. Artifact: `spikes/notebook-editor.md`. |
+| V006 | 2026-07-14 | Stage 0 clean provisional dependency lock | `7ad8962` | `pixi install --locked --manifest-path spikes/environment/pixi.toml`; `pixi run --locked --manifest-path spikes/environment/pixi.toml python -m pip check` | PASS: locked linux-64 environment installed and reported `No broken requirements found.` Manifest and lock are the accepted provisional Stage 1 input; final release ranges remain open. |
+| V007 | 2026-07-14 | Stage 0 documentation dependency compatibility | `e0665a1` | `pixi run --locked --manifest-path spikes/environment/pixi.toml python -c "import myst_parser,sphinx,sphinx_rtd_theme; assert (sphinx.__version__,myst_parser.__version__,sphinx_rtd_theme.__version__)==('8.2.3','5.1.0','3.1.0')"` | PASS in the locked environment; the exact Sphinx 8.2.3, MyST 5.1, and Read the Docs theme 3.1 set is compatible and installed. |
 
 ## How To Smoke-Test Current Work
 
-All commands below are unavailable until Stage 1 creates the Pixi environments and stable tasks. Once introduced, their names are compatibility commitments: change implementation details rather than casually renaming commands.
+### Stage 0 Locked Environment (Available Now)
 
-### Environment Installation
+Run these commands from the repository root against the nested disposable Phase 0 manifest:
+
+```bash
+pixi install --locked --manifest-path spikes/environment/pixi.toml
+pixi run --locked --manifest-path spikes/environment/pixi.toml python -m pip check
+pixi run --locked --manifest-path spikes/environment/pixi.toml python examples/smoke/stage0_dependency_capabilities.py
+pixi run --locked --manifest-path spikes/environment/pixi.toml python examples/smoke/stage0_exact_sites.py
+pixi run --locked --manifest-path spikes/environment/pixi.toml python examples/smoke/stage0_mbuild_assembly.py
+pixi run --locked --manifest-path spikes/environment/pixi.toml python examples/smoke/stage0_metadata_roundtrip.py
+pixi run --locked --manifest-path spikes/environment/pixi.toml python -m unittest spikes.widget.test_editor
+pixi exec --spec nodejs node --test spikes/widget/test/editor.test.mjs
+pixi run --locked --manifest-path spikes/environment/pixi.toml jupytext --paired-paths examples/smoke/stage0_drag_drop.py
+pixi run --locked --manifest-path spikes/environment/pixi.toml jupytext --test --to py:percent -x examples/smoke/stage0_drag_drop.ipynb
+pixi run --locked --manifest-path spikes/environment/pixi.toml jupytext --diff examples/smoke/stage0_drag_drop.py examples/smoke/stage0_drag_drop.ipynb
+```
+
+The live interaction smoke is manual and is not replaced by the widget, Node, or Jupytext checks:
+
+```bash
+pixi run --locked --manifest-path spikes/environment/pixi.toml jupyter lab examples/smoke/stage0_drag_drop.ipynb
+```
+
+Complete the acceptance steps in `spikes/notebook-editor.md` in both JupyterLab and VS Code. For VS Code, open the same notebook with the nested locked environment selected as its kernel.
+
+### Stage 1 Future Command Contract
+
+The following environments and tasks remain unavailable until Stage 1 creates them. Once introduced, their names are compatibility commitments: change implementation details rather than casually renaming commands.
 
 ```bash
 pixi install -e dev
@@ -72,8 +108,6 @@ pixi install -e docs
 pixi install -e notebook
 pixi install -e integration
 ```
-
-### Automated Checks
 
 ```bash
 pixi run format
@@ -105,8 +139,8 @@ Automated checks are not substitutes for these visible user paths. This table is
 
 | Stage/capability | Expected command or artifact | Visible success criteria |
 | --- | --- | --- |
-| 0 dependency capabilities | `pixi run python examples/smoke/stage0_dependency_capabilities.py` | Prints dependency versions and pass/fail capability matrix. |
-| 0 literal drag/drop spike | `pixi run jupyter lab examples/smoke/stage0_drag_drop.ipynb` | A fragment can be dragged, dropped, selected, and connected in a live notebook. |
+| 0 dependency capabilities | `pixi run --locked --manifest-path spikes/environment/pixi.toml python examples/smoke/stage0_dependency_capabilities.py` | Prints dependency versions and pass/fail capability matrix. |
+| 0 literal drag/drop spike (manual) | `pixi run --locked --manifest-path spikes/environment/pixi.toml jupyter lab examples/smoke/stage0_drag_drop.ipynb`, then repeat in VS Code | A fragment can be dragged, dropped, selected, and connected at exact sites in both live notebook hosts. |
 | 1 foundation | `pixi run package-smoke && pixi run docs` | Isolated artifact install/import/resource checks pass and a warning-free local docs site is built. |
 | 2 graph JSON | `pixi run python examples/smoke/graph_json.py` | Connected graph is validated, serialized, reloaded, and reports stable IDs/sites. |
 | 3 fragment validation | `pixi run python examples/smoke/fragment_validation.py` | Valid fragment/template passes and deliberately invalid site/mapping cases show exact diagnostics. |
@@ -124,6 +158,7 @@ Automated checks are not substitutes for these visible user paths. This table is
 
 ## Stable Decisions
 
+- [x] `dev` is cut from `main`; each `phase/<number>-<name>` branch is cut from `dev`; agents commit atomic work to the active phase branch; phase merges and release tags require the project owner's explicit decision.
 - [x] Product name is **PolyGraph**.
 - [x] PyPI distribution name is `polygraph-builder`; Python import package is `polygraph`.
 - [x] Supported Python is `>=3.12`; project license is MIT.
@@ -196,38 +231,38 @@ Automated checks are not substitutes for these visible user paths. This table is
 
 ### Deliverables
 
-- [ ] Build a dependency capability matrix for NetworkX, CGSmiles, mBuild, RDKit, Jupytext, Sphinx, and candidate optional OpenFF/GMSO/HOOMD and widget stacks on Python 3.12.
-- [ ] Exercise candidate version ranges in a disposable environment and record install conflicts, upstream gaps, minimum versions, and provisional pins.
-- [ ] Select and record an accepted provisional dependency set sufficient to complete Stage 1 environments and locks; final release ranges remain subject to later compatibility evidence.
-- [ ] Prove deterministic CGSmiles read/write/resolution for exact site IDs at both endpoints, including repeated fragment types, branches, cycles, and invalid/missing sites.
-- [ ] Prove a native mBuild `Polymer` + `Path` linear assembly route with controlled orientation and endpoint ports.
-- [ ] Prove a native mBuild `Port` + `force_overlap` arbitrary graph route for branched, cyclic, and crosslinked examples, including explicit cycle closure.
-- [ ] Prove metadata transfer into RDKit `AtomPDBResidueInfo`, PDB, SDF, and optional OpenFF conversion; identify unavoidable losses and PDB limits.
-- [ ] Build a literal notebook drag/drop spike using real candidate widget technology, not a static mockup.
-- [ ] Demonstrate selection, fragment drop, edge creation between exact sites, and Python-side state synchronization in the spike.
-- [ ] Select and record the final notebook UI technology from literal spike evidence; this decision gates Stage 0 exit and Stage 9 implementation.
-- [ ] Record accepted/rejected approaches and upstream API references in `docs/explanation/risk-spikes.md` or an interim `spikes/README.md`.
-- [ ] Add deterministic `examples/smoke/stage0_dependency_capabilities.py` and `examples/smoke/stage0_drag_drop.ipynb`.
+- [x] Build a dependency capability matrix for NetworkX, CGSmiles, mBuild, RDKit, Jupytext, Sphinx, and candidate optional OpenFF/GMSO/HOOMD and widget stacks on Python 3.12. [V001, V006, V007]
+- [x] Exercise candidate version ranges in a disposable environment and record install conflicts, upstream gaps, minimum versions, and provisional pins. [V001, V006, V007]
+- [x] Select and record an accepted provisional dependency set sufficient to complete Stage 1 environments and locks; final release ranges remain subject to later compatibility evidence. [V006, V007]
+- [x] Prove deterministic CGSmiles read/write/resolution for exact site IDs at both endpoints, including repeated fragment types, branches, cycles, and invalid/missing sites. [V002, V006]
+- [x] Prove a native mBuild `Polymer` + `Path` linear assembly route with controlled orientation and endpoint ports. [V003, V006]
+- [x] Prove a native mBuild `Port` + `force_overlap` arbitrary graph route for branched, cyclic, and crosslinked examples, including explicit cycle closure. [V003, V006]
+- [x] Prove metadata transfer into RDKit `AtomPDBResidueInfo`, PDB, SDF, and optional OpenFF conversion; identify unavoidable losses and PDB limits. [V004, V006]
+- [ ] Build a literal notebook drag/drop spike using real candidate widget technology, not a static mockup. [PARTIAL: V005 proves real native drag/drop implementation and headless behavior, but strict completion requires live JupyterLab and VS Code smoke evidence.]
+- [ ] Demonstrate selection, fragment drop, edge creation between exact sites, and Python-side state synchronization in the spike. [PARTIAL: V005 proves the state model and browser helpers independently, not live host interaction.]
+- [ ] Select and record the final notebook UI technology from literal spike evidence; this decision gates Stage 0 exit and Stage 9 implementation. [BLOCKED: V005 provisionally selects anywidget 0.11 with bundled Cytoscape 3.34; final acceptance requires live JupyterLab and VS Code evidence.]
+- [x] Record accepted/rejected approaches and upstream API references in the interim `spikes/*.md` evidence artifacts. [V001, V002, V003, V004, V005]
+- [x] Add deterministic `examples/smoke/stage0_dependency_capabilities.py` and `examples/smoke/stage0_drag_drop.ipynb`. [V001, V005]
 
 ### Automated Tests
 
-- [ ] Add focused spike assertions for exact site resolution, mBuild topology/bond counts, metadata survival, and widget state messages.
-- [ ] Capture dependency versions and random seeds in spike output.
-- [ ] Ensure spike failures are explicit rather than skipped without a reason.
+- [x] Add focused spike assertions for exact site resolution, mBuild topology/bond counts, metadata survival, and widget state messages. [V002, V003, V004, V005]
+- [x] Capture dependency versions and random seeds in spike output. [V001, V002, V003, V004, V005, V006]
+- [x] Ensure spike failures are explicit rather than skipped without a reason. [V001, V002, V003, V004, V005]
 
 ### Documentation
 
-- [ ] Document capability findings, reproducible commands, minimal code, dependency risks, and provisional decisions.
-- [ ] Document which behavior remains native to CGSmiles and mBuild.
+- [x] Document capability findings, reproducible commands, minimal code, dependency risks, and provisional decisions. [V001, V002, V003, V004, V005, V006, V007]
+- [x] Document which behavior remains native to CGSmiles and mBuild. [V002, V003, V004]
 
 ### Interactive Smoke Test
 
-- [ ] Run `pixi run python examples/smoke/stage0_dependency_capabilities.py` when Stage 1 task infrastructure exists; until then record the exact temporary environment command.
-- [ ] Run `pixi run jupyter lab examples/smoke/stage0_drag_drop.ipynb` when Stage 1 task infrastructure exists; visibly drag, drop, select, and connect two fragments at chosen sites.
+- [x] Run the dependency capability smoke through the exact temporary locked environment command recorded above. [V001, V006]
+- [ ] Run `pixi run --locked --manifest-path spikes/environment/pixi.toml jupyter lab examples/smoke/stage0_drag_drop.ipynb`; visibly drag, drop, select, and connect two fragments at chosen sites, then repeat the documented smoke in VS Code. [PARTIAL: automated and headless checks pass in V005; no live interaction evidence is recorded.]
 
 ### Exit Gate
 
-- [ ] **Stage 0 complete:** exact-site resolution, three mBuild topology classes, metadata transfer, and literal notebook interaction are proven; accepted provisional dependency and final UI technology decisions are recorded with verification evidence.
+- [ ] **Stage 0 complete:** exact-site resolution, three mBuild topology classes, metadata transfer, and literal notebook interaction are proven; accepted provisional dependency and final UI technology decisions are recorded with verification evidence. [BLOCKED: V005 lacks live JupyterLab and VS Code interaction evidence and final UI acceptance.]
 
 ## Stage 1: Foundation
 
@@ -678,11 +713,11 @@ Record any newly discovered starting blocker here before changing current-stage 
 
 ### Blocks Stage 0 Exit And Stage 9 Implementation
 
-- [ ] `[DECISION: literal spike required]` Select final notebook UI technology from Stage 0 literal drag/drop evidence. Bootstrap investigation may continue, but Stage 0 cannot close and Stage 9 implementation cannot start without this decision.
+- [ ] `[PARTIAL: live host evidence required]` anywidget 0.11 with bundled Cytoscape 3.34 is provisionally selected; native drag/drop implementation and headless tests pass [V005]. Final acceptance requires the documented manual interaction smoke in both JupyterLab and VS Code before Stage 0 can close or Stage 9 implementation can start.
 
 ### Blocks Stage 1 Completion
 
-- [ ] `[PARTIAL: Stage 0 evidence required]` Select the accepted provisional dependency set after capability spikes. Stage 1 scaffolding may overlap, but its exit gate cannot close first.
+- [x] Accepted the provisional dependency set from the clean nested lock [V006], including the documentation compatibility adjustment [V007]. Final release ranges remain a separate release-only decision.
 
 ### Blocks Stage 8 Exit And Release
 
@@ -707,6 +742,8 @@ Record any newly discovered starting blocker here before changing current-stage 
 
 - [x] `2026-07-14`: Adopted product, naming, graph, chemistry authority, output, GLYCAM, editor, documentation, and packaging decisions recorded in Stable Decisions.
 - [x] `2026-07-14`: Defined the editor as an optional installation extra and required stable v1 feature; source/alpha core previews may precede Stage 9.
+- [x] `2026-07-14`: Adopted the branch workflow: `dev` is cut from `main`; phase branches are cut from `dev`; agents commit atomic work to the active phase branch; merges to `dev`/`main` and release tags require the project owner's explicit decision.
+- [x] `2026-07-14`: Accepted the provisional Stage 1 dependency input [V006, V007]: released CGSmiles 1.0.2, released GMSO 0.16.2, mBuild commit `d251a54562ac1ba276887673ca2d3d567bd366e3`, anywidget 0.11 candidate, and Sphinx 8.2.3/MyST 5.1/Read the Docs theme 3.1. Final release ranges remain unresolved.
 
 ## Definition Of Done
 
