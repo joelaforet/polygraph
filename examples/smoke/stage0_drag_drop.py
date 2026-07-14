@@ -22,8 +22,29 @@
 # the same state without requiring canvas perception.
 
 # %%
+from pathlib import Path
+import sys
+
 import networkx as nx
 from IPython.display import display
+
+# Stage 0 precedes package installation, so locate the source tree explicitly.
+repository_root = next(
+    (
+        candidate.resolve()
+        for candidate in (Path.cwd(), *Path.cwd().parents)
+        if (candidate / "spikes" / "widget" / "editor.py").is_file()
+    ),
+    None,
+)
+if repository_root is None:
+    raise RuntimeError(
+        f"Could not locate the PolyGraph source root from {Path.cwd()}; "
+        "open this notebook from within the repository tree."
+    )
+repository_root_text = str(repository_root)
+if repository_root_text not in sys.path:
+    sys.path.insert(0, repository_root_text)
 
 from spikes.widget import DEFAULT_FRAGMENTS, NotebookGraphEditor
 
