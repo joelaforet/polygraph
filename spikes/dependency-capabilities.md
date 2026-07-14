@@ -54,9 +54,10 @@ not evidence to commit; the manifest and lock are the reproducible inputs.
 | ipywidgets | `ipywidgets==8.1.8` | PASS trait synchronization |
 | JupyterLab | `jupyterlab==4.6.1` | PASS import and `jupyter lab --version` |
 | Jupytext | `jupytext==1.19.4` | PASS pair and round-trip checks |
-| Sphinx | `sphinx==9.1.0` | PASS import |
+| Sphinx | `sphinx==8.2.3` | PASS import and warning-as-error HTML build |
+| Read the Docs theme | `sphinx-rtd-theme==3.1.0` | PASS import and themed HTML build |
 | anywidget | `anywidget==0.11.0` | PASS import and Python widget tests |
-| MyST parser | `myst-parser==5.1.0` | PASS import with Sphinx 9.1.0 |
+| MyST parser | `myst-parser==5.1.0` | PASS import and rendered Markdown with Sphinx 8.2.3 |
 | mBuild runtime support | `treelib==1.7.1`, `numba==0.65.1` | PASS mBuild and Path imports |
 | Verification tool | `pip==26.1.2` | PASS `python -m pip check` |
 
@@ -76,6 +77,7 @@ These commands ran against the locked environment from the repository root:
 
 ```bash
 pixi run --locked --manifest-path spikes/environment/pixi.toml python -m pip check
+pixi run --locked --manifest-path spikes/environment/pixi.toml python -c "import myst_parser,sphinx,sphinx_rtd_theme; assert (sphinx.__version__,myst_parser.__version__,sphinx_rtd_theme.__version__)==('8.2.3','5.1.0','3.1.0')"
 pixi run --locked --manifest-path spikes/environment/pixi.toml python examples/smoke/stage0_dependency_capabilities.py
 pixi run --locked --manifest-path spikes/environment/pixi.toml python examples/smoke/stage0_exact_sites.py
 pixi run --locked --manifest-path spikes/environment/pixi.toml python examples/smoke/stage0_mbuild_assembly.py
@@ -98,7 +100,8 @@ pixi run --locked --manifest-path spikes/environment/pixi.toml jupytext --diff e
 | Widget Python tests | 7 tests PASS |
 | Pure Node tests | 4 tests PASS with host `nodejs` 26.5.0 |
 | Jupytext | paired path resolved to the committed notebook, round-trip PASS, pair diff empty |
-| Documentation imports | PASS `myst-parser==5.1.0` with `sphinx==9.1.0` |
+| Documentation imports | PASS `sphinx==8.2.3`, `myst-parser==5.1.0`, and `sphinx-rtd-theme==3.1.0` |
+| Documentation build | PASS in `TemporaryDirectory` under `sphinx -W --keep-going -b html`; rendered a MyST note with `html_theme = 'sphinx_rtd_theme'` and left no output |
 
 The smoke script required no clean-environment compatibility change.
 
@@ -111,10 +114,11 @@ The smoke script required no clean-environment compatibility change.
   Clean imports exposed undeclared `treelib` and `numba` requirements. They are
   explicit exact conda dependencies in the manifest. Other tested mBuild
   requirements are supplied by the requested chemistry stack.
-- `sphinx-rtd-theme==3.1.0`, the current conda-forge candidate, requires
-  `sphinx>=6,<9` and cannot solve with required `sphinx==9.1.0`. The theme is
-  omitted rather than weakening Sphinx silently. Stage 1 can use MyST with
-  Sphinx 9.1.0 and select a compatible theme separately.
+- Sphinx 8.2.3 is the newest conda-forge Sphinx 8.x and is the accepted
+  provisional pin because compatibility with the Stage 1 required Read the
+  Docs theme takes priority over unneeded Sphinx 9.1. The exact combination
+  `sphinx==8.2.3`, `sphinx-rtd-theme==3.1.0`, and `myst-parser==5.1.0` solved
+  with `docutils==0.21.2` and passed the temporary warning-as-error build.
 - Pixi initially warned that its default security policy skipped the
   `ocl-icd-system` post-link script. No insecure override was enabled. The
   locked CPU HOOMD import and all accepted probes still pass.
